@@ -47,6 +47,7 @@
   <input class="search-input" id="guideSearch" type="text" placeholder="Search guides…" aria-label="Search guides">
   <div class="filter-pills" id="filterPills">
     <button class="filter-pill active" type="button" data-filter="all">All</button>
+    <button class="filter-pill" type="button" data-filter="framework">🧭 Framework</button>
     <button class="filter-pill" type="button" data-filter="skill">⚡ Skills</button>
     <button class="filter-pill" type="button" data-filter="prompt">💬 Prompts</button>
     <button class="filter-pill" type="button" data-filter="built-in">⚙️ Built-in</button>
@@ -55,6 +56,28 @@
 </div>
 
 <div class="guide-list" id="guideList">
+
+  <div class="guide-section" data-section="framework">
+    <div class="guide-section-head"><span class="guide-section-title">🧭 Framework</span><span class="guide-section-count"></span></div>
+    <div class="guide-section-cards">
+
+      <a class="guide-card" href="guides/pace-framework.html" data-type="framework">
+        <div class="card-type type-framework">🧭 Framework · New</div>
+        <div class="guide-card-top">
+          <div class="guide-title">PACE — A Two-Lane Framework for Agentic Salesforce Delivery</div>
+          <div class="guide-arrow">→</div>
+        </div>
+        <div class="guide-desc">Who decides, where humans review, and how we know it's done. Two lanes (business users design, builders ship), four gates, an autonomy ladder for agents and a Definition of Done. Sits on top of the Scrum or Kanban you already run, with a team charter you can copy on Monday.</div>
+        <div class="guide-meta">
+          <span class="tag tag-blue">Framework</span>
+          <span class="tag tag-orange">Teams</span>
+          <span class="tag tag-purple">Governance</span>
+          <span class="tag tag-amber">v0.1</span>
+        </div>
+      </a>
+
+    </div>
+  </div>
 
   <div class="guide-section" data-section="skill">
     <div class="guide-section-head"><span class="guide-section-title">⚡ Skills</span><span class="guide-section-count"></span></div>
@@ -357,6 +380,7 @@
 (function(){
   // Most-specific pattern first — first match wins.
   var GUIDES = [
+    { href: 'guides/pace-framework.html', title: 'PACE — Agentic Delivery Framework', pattern: /\bpace framework|two.lane|agentic delivery/i },
     { href: 'guides/confetti-lwc-install.html', title: 'Install the Confetti LWC from GitHub', pattern: /confetti/i },
     { href: 'guides/worktree-create.html', title: 'Worktree Create', pattern: /worktree/i },
     { href: 'guides/sandbox-seed.html', title: 'Sandbox Seed', pattern: /sandbox seed|seed.*sandbox/i },

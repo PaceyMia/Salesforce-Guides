@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PACE · A Two-Lane Framework for Agentic Salesforce Delivery · Mia's Salesforce Guides</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../assets/style.css">
+<meta name="description" content="PACE is an open team framework for Salesforce delivery with AI agents. Two lanes, four gates, named roles and a Definition of Done, designed to sit on top of the Scrum or Kanban you already run.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="PACE · A Two-Lane Framework for Agentic Salesforce Delivery">
+<meta property="og:description" content="Who decides, where humans review, and how we know it's done. An open framework for Salesforce teams delivering with AI agents, built to sit on top of Scrum or Kanban.">
+<meta property="og:url" content="https://paceymia.github.io/Salesforce-Guides/guides/pace-framework.html">
+<meta property="og:site_name" content="Mia's Salesforce Guides">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PACE · A Two-Lane Framework for Agentic Salesforce Delivery">
+<meta name="twitter:description" content="Who decides, where humans review, and how we know it's done. An open framework for Salesforce teams delivering with AI agents.">
+<style>
+/* Page-local: PACE framework visuals */
+.q-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.q-card{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:16px}
+.q-card .q-num{font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+.q-card .q-title{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;margin-bottom:6px}
+.q-card p{font-size:12.5px;color:var(--light);line-height:1.6}
+.pace-word{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.pace-letter{border-radius:12px;padding:14px 12px;border:1.5px solid}
+.pace-letter .pl-big{font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:700;line-height:1}
+.pace-letter .pl-name{font-size:12px;font-weight:700;margin:4px 0 6px;letter-spacing:.3px}
+.pace-letter .pl-desc{font-size:11.5px;color:var(--light);line-height:1.5}
+.pl-p{border-color:#00A1E055;background:#00A1E010;color:var(--blue)}
+.pl-a{border-color:#F2652255;background:#F2652210;color:var(--orange)}
+.pl-c{border-color:#8B5CF655;background:#8B5CF610;color:var(--purple)}
+.pl-e{border-color:#22C55E55;background:#22C55E10;color:var(--green)}
+.lanes{border:1.5px solid var(--border);border-radius:14px;overflow:hidden;margin:16px 0;font-size:12px}
+.lane{display:grid;grid-template-columns:110px 1fr;border-bottom:1px solid var(--border)}
+.lane:last-child{border-bottom:none}
+.lane-label{padding:12px 10px;font-weight:700;font-size:11px;letter-spacing:.8px;text-transform:uppercase;display:flex;align-items:center;border-right:1px solid var(--border)}
+.lane-steps{display:flex;flex-wrap:wrap;gap:6px;padding:12px;align-items:center}
+.ls{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:5px 9px;color:var(--light);white-space:nowrap}
+.ls.gate{border-color:var(--amber);color:var(--amber);font-weight:700;background:#F59E0B12}
+.ls.done{border-color:var(--green);color:var(--green);font-weight:700;background:#22C55E12}
+.ls-arrow{color:var(--muted)}
+.lane-biz .lane-label{color:var(--blue);background:#00A1E00c}
+.lane-plat .lane-label{color:var(--amber);background:#F59E0B0c}
+.lane-dev .lane-label{color:var(--purple);background:#8B5CF60c}
+.ladder{margin:14px 0}
+.rung{display:grid;grid-template-columns:120px 1fr;gap:0;border:1.5px solid var(--border);border-radius:10px;margin-bottom:8px;overflow:hidden}
+.rung-level{padding:12px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;display:flex;flex-direction:column;justify-content:center}
+.rung-level small{font-family:'Inter',sans-serif;font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;opacity:.85;margin-top:2px}
+.rung-body{padding:12px 14px;font-size:12.5px;color:var(--light);line-height:1.6;background:var(--card)}
+.r0 .rung-level{background:#EF444414;color:var(--red)}
+.r1 .rung-level{background:#F59E0B14;color:var(--amber)}
+.r2 .rung-level{background:#00A1E014;color:var(--blue)}
+.r3 .rung-level{background:#22C55E14;color:var(--green)}
+.principles{counter-reset:pr;list-style:none;padding:0;margin:14px 0}
+.principles li{counter-increment:pr;position:relative;padding:12px 14px 12px 52px;background:var(--card);border:1.5px solid var(--border);border-radius:10px;margin-bottom:8px;font-size:13px;color:var(--light);line-height:1.6}
+.principles li::before{content:counter(pr);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:#00A1E018;color:var(--blue);font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.principles li strong{color:var(--white)}
+.body-p{font-size:13.5px;color:var(--light);line-height:1.75;margin-bottom:12px}
+.body-p strong{color:var(--white)}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 28px}
+.toc a{font-size:11.5px;color:var(--light);text-decoration:none;border:1px solid var(--border);background:var(--card);border-radius:20px;padding:5px 11px}
+.toc a:hover{border-color:var(--blue);color:var(--blue)}
+.section-h{scroll-margin-top:16px}
+@media (max-width:600px){
+  .pace-word{grid-template-columns:repeat(2,1fr)}
+  .lane{grid-template-columns:1fr}
+  .lane-label{border-right:none;border-bottom:1px solid var(--border)}
+  .rung{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<a href="../" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);text-decoration:none;margin-bottom:18px">← All guides</a>
+<div class="doc-tag">Framework · Agentic Delivery · Salesforce Teams</div>
+<h1>PACE<br><span>a two-lane framework for agentic Salesforce delivery</span></h1>
+<p class="subtitle">Agile told teams how to plan in sprints. Nobody has yet told Salesforce teams how to deliver when AI agents do most of the building. <strong>PACE</strong> is my answer: two lanes, four gates, named roles and a Definition of Done. It sits on top of the Scrum or Kanban you already run, so you can start on Monday without throwing anything away.</p>
+<div class="last-updated">Version 0.1 · Published Dec 10, 2026 · Open for feedback</div>
+
+<div class="toc">
+  <a href="#why">Why</a>
+  <a href="#questions">Three questions</a>
+  <a href="#pace">The four gates</a>
+  <a href="#lanes">Two lanes</a>
+  <a href="#roles">Roles</a>
+  <a href="#ladder">Autonomy ladder</a>
+  <a href="#rituals">Rituals</a>
+  <a href="#artifacts">Artifacts</a>
+  <a href="#dod">Definition of Done</a>
+  <a href="#policy">The skill is the policy</a>
+  <a href="#example">Worked example</a>
+  <a href="#monday">Start on Monday</a>
+</div>
+
+<div class="section-h" id="why">Why a new framework</div>
+<p class="body-p">AI agents now write Apex, build flows and draft whole designs. The methods published so far fall into three camps: vendor lifecycles such as AWS's AI-Driven Development Lifecycle, tool workflows such as spec-driven development, and defenders of the frameworks we already have. They are useful, but they assume one developer, one repo and code as the only output.</p>
+<p class="body-p">Salesforce teams break all three assumptions. Most of the risk sits in clicks, not code: flows, permission sets, page layouts and sharing. The org is shared state that an agent can misread. Business users are already driving agents themselves. And Salesforce changes underneath us three times a year. None of the published methods answers <strong>who decides what an agent may do</strong>, or gives a team a Definition of Done for agent-built work.</p>
+<p class="body-p">PACE is built from how my team actually works today. It is version 0.1 on purpose: I want teams to try it, break it and tell me where it doesn't fit.</p>
+
+<div class="callout callout-tip">
+  <span class="callout-label">An overlay, not a replacement</span>
+  Keep your sprints, your board, your stand-up and your retro. PACE adds the things agentic work needs and Scrum never had to define: decision rights for agents, fixed review gates, and a Definition of Done that a person puts their name on.
+</div>
+
+<div class="section-h" id="questions">Three questions every delivery framework must answer</div>
+<p class="section-sub">Waterfall answered them with phases and sign-offs. Scrum answered them with a Product Owner, a Sprint Review and a Definition of Done. Agents reopen all three.</p>
+<div class="q-grid">
+  <div class="q-card">
+    <div class="q-num" style="color:var(--blue)">Question 1</div>
+    <div class="q-title">Who decides?</div>
+    <p>What an agent may do alone, what needs a person's "go", and what is never delegated. PACE answers with the <a href="#ladder" style="color:var(--blue)">autonomy ladder</a>.</p>
+  </div>
+  <div class="q-card">
+    <div class="q-num" style="color:var(--orange)">Question 2</div>
+    <div class="q-title">Where do humans review?</div>
+    <p>Not everywhere. Reviewing every agent action burns people out and turns approval into a rubber stamp. PACE answers with <a href="#pace" style="color:var(--orange)">four fixed gates</a>.</p>
+  </div>
+  <div class="q-card">
+    <div class="q-num" style="color:var(--green)">Question 3</div>
+    <div class="q-title">How do we know it's done?</div>
+    <p>Not at merge. Done means proven in production, with every manual step closed. PACE answers with a <a href="#dod" style="color:var(--green)">Definition of Done</a>.</p>
+  </div>
+</div>
+
+<div class="section-h" id="pace">PACE: the four gates</div>
+<p class="section-sub">Every piece of work passes four gates, in order. Agents do the work between the gates. People decide at them.</p>
+<div class="pace-word">
+  <div class="pace-letter pl-p"><div class="pl-big">P</div><div class="pl-name">Play back</div><div class="pl-desc">The agent says back what it heard, in plain language. The person who asked confirms it. No play-back, no design.</div></div>
+  <div class="pace-letter pl-a"><div class="pl-big">A</div><div class="pl-name">Agree the design</div><div class="pl-desc">A design, including a UI/UX review, is agreed by a named person before anything is built. No design approval, no code.</div></div>
+  <div class="pace-letter pl-c"><div class="pl-big">C</div><div class="pl-name">Construct safely</div><div class="pl-desc">Agents build and test in a personal sandbox only. People review the PR. The platform team releases.</div></div>
+  <div class="pace-letter pl-e"><div class="pl-big">E</div><div class="pl-name">Evidence in production</div><div class="pl-desc">The feature is checked in production and every post-deploy step is closed. Then, and only then, it's done.</div></div>
+</div>
+
+<div class="section-h" id="lanes">Two lanes, one platform gate</div>
+<p class="section-sub">The heart of PACE. Business people and builders both drive agents now, but they should not do the same things with them.</p>
+<div class="lanes">
+  <div class="lane lane-biz">
+    <div class="lane-label">Business lane</div>
+    <div class="lane-steps">
+      <span class="ls">Discovery interview</span><span class="ls-arrow">→</span>
+      <span class="ls gate">P · Play-back confirmed</span><span class="ls-arrow">→</span>
+      <span class="ls">Decision tree</span><span class="ls-arrow">→</span>
+      <span class="ls">Design</span><span class="ls-arrow">→</span>
+      <span class="ls gate">UI/UX review</span><span class="ls-arrow">→</span>
+      <span class="ls">Design pack + DRAFT files</span>
+    </div>
+  </div>
+  <div class="lane lane-plat">
+    <div class="lane-label">Platform team</div>
+    <div class="lane-steps">
+      <span class="ls gate">Handover gate</span><span class="ls-arrow">accept · send back · flag</span>
+      <span class="ls-arrow">&nbsp;&nbsp;…&nbsp;&nbsp;</span>
+      <span class="ls gate">Release gate</span><span class="ls-arrow">before production</span>
+    </div>
+  </div>
+  <div class="lane lane-dev">
+    <div class="lane-label">Build lane</div>
+    <div class="lane-steps">
+      <span class="ls">Intake + branch</span><span class="ls-arrow">→</span>
+      <span class="ls">Discover (read-only)</span><span class="ls-arrow">→</span>
+      <span class="ls gate">A · Design approved</span><span class="ls-arrow">→</span>
+      <span class="ls">C · Build + real tests</span><span class="ls-arrow">→</span>
+      <span class="ls gate">PR review</span><span class="ls-arrow">→</span>
+      <span class="ls done">E · Prod check + post-deploy closed</span>
+    </div>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-header">
+    <div class="step-num" style="background:#00A1E018;color:var(--blue)">1</div>
+    <div class="step-content">
+      <div class="step-title">The business lane: discover and design, never deploy</div>
+      <div class="step-body">
+        <p>A business super user runs an intake skill. The agent interviews them in plain language, in rounds, the way a good business analyst would. It plays back what it heard and the super user confirms it (gate P). It then builds a decision tree, designs against the real schema, and runs a mandatory UI/UX review. The output is a <strong>design pack</strong> plus files clearly marked <code>DRAFT</code>.</p>
+        <p>The skill's iron rules forbid this lane from deploying, using git or connecting to an org. Anything touching sensitive data, new objects, payments or integrations is flagged for the platform team rather than designed around.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="step">
+  <div class="step-header">
+    <div class="step-num" style="background:#F59E0B18;color:var(--amber)">2</div>
+    <div class="step-content">
+      <div class="step-title">The platform team: the gate between the lanes and before production</div>
+      <div class="step-body">
+        <p>The platform team owns two gates. At the <strong>Handover gate</strong> they accept a design pack into the backlog, send it back with questions, or escalate a flag. At the <strong>Release gate</strong> they decide what reaches production. Nothing crosses from business to build, or from build to production, without them. This is where your Centre of Excellence or change board plugs in.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="step">
+  <div class="step-header">
+    <div class="step-num" style="background:#8B5CF618;color:var(--purple)">3</div>
+    <div class="step-content">
+      <div class="step-title">The build lane: build, test and ship, sandbox only</div>
+      <div class="step-body">
+        <p>A developer or admin runs a delivery skill. The agent works out the ticket and branch, reads the repo and compares it with production (read-only), writes a short design and waits for an explicit "approved" (gate A). It builds in the builder's personal dev sandbox only, writes tests that prove behaviour, prepares the PR and the post-deploy steps, and raises the PR. People review it and the platform team releases it.</p>
+        <p>Production is read-only to the agent. It never merges, never deploys to shared orgs, and never closes the ticket until the feature has been checked in production (gate E).</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="callout callout-warn">
+  <span class="callout-label">Which lane does work take?</span>
+  If the need comes from the business and changes how people work, it starts in the business lane. If it's a defect, a technical change, or the builder already has the detail, it goes straight into the build lane, and gate P becomes the builder confirming the ticket with whoever raised it. Small changes still pass gate A, with a five-line design instead of a full one. No lane skips a gate.
+</div>
+
+<div class="section-h" id="roles">Roles</div>
+<p class="section-sub">Agents are not roles. They do work; people own it. Every artifact has a named human owner.</p>
+<table class="ph-table">
+  <tr><th>Role</th><th>Who it usually is</th><th>Accountable for</th></tr>
+  <tr><td><strong>Business Driver</strong></td><td>A super user or process owner</td><td>Running the intake skill, confirming the play-back, owning the "why". Signs gate P in the business lane.</td></tr>
+  <tr><td><strong>Builder</strong></td><td>Developer or admin</td><td>Driving the delivery skill from intake to evidence. Approves the design (gate A) and owns the change until it's done (gate E).</td></tr>
+  <tr><td><strong>Platform Owner</strong></td><td>Platform lead, architect or CoE</td><td>The Handover and Release gates, the autonomy ladder, and the flag list. Decides what agents may never do.</td></tr>
+  <tr><td><strong>Skill Steward</strong></td><td>A builder on the platform team</td><td>The shared skills: versions, changelog, and promoting good personal rules into the team standard.</td></tr>
+  <tr><td><strong>Reviewer</strong></td><td>Any builder who isn't the author</td><td>Reading, understanding and owning the PR. A passing agent review is a second opinion, not a sign-off.</td></tr>
+</table>
+<p class="body-p">In Scrum terms, the Business Driver works alongside the Product Owner (who still owns priority), and the Builder, Skill Steward and Reviewer are Developers. The Platform Owner is new: Scrum never needed one because humans never needed decision rights spelled out.</p>
+
+<div class="section-h" id="ladder">The autonomy ladder: who decides</div>
+<p class="section-sub">Four rungs. The Platform Owner sets them once, the skills enforce them every time. Ask once per bundle of actions, not once per command.</p>
+<div class="ladder">
+  <div class="rung r3"><div class="rung-level">Act freely<small>Rung 3</small></div><div class="rung-body">Read the repo, query production read-only, research, interview, draft designs and <code>DRAFT</code> files. This is the <strong>only</strong> rung the business lane ever uses.</div></div>
+  <div class="rung r2"><div class="rung-level">Act and report<small>Rung 2</small></div><div class="rung-body">Build and deploy to the builder's own dev sandbox, retrieve Setup changes into Git, write and run tests. The agent says what it did; nobody needs to approve each step.</div></div>
+  <div class="rung r1"><div class="rung-level">Ask once<small>Rung 1</small></div><div class="rung-body">Anything that leaves the laptop: creating the branch, pushing, raising the PR, updating tickets, holding a production PR, removing anything. The agent shows the whole bundle and takes one "go". A "go" already given in the conversation counts.</div></div>
+  <div class="rung r0"><div class="rung-level">Never<small>Rung 0</small></div><div class="rung-body">Deploy to production, test or shared orgs. Merge a PR. Force-push or reset. Resolve merge conflicts. Activate a flow that is inactive in production. Ship hand-managed metadata such as existing permission sets and profiles. These stay with people, always.</div></div>
+</div>
+
+<div class="section-h" id="rituals">Rituals</div>
+<p class="section-sub">Five additions to the ceremonies you already run. Most slot into an existing meeting.</p>
+<table class="ph-table">
+  <tr><th>Ritual</th><th>When</th><th>Who</th><th>What comes out</th></tr>
+  <tr><td><strong>Intake Session</strong></td><td>Whenever a need arises</td><td>Business Driver + agent</td><td>A confirmed play-back and a design pack. Feeds your refinement.</td></tr>
+  <tr><td><strong>Handover Review</strong></td><td>Weekly, or inside refinement</td><td>Platform team, Business Driver</td><td>Each pack accepted, sent back or flagged.</td></tr>
+  <tr><td><strong>Design Check</strong></td><td>Per item, async</td><td>Builder</td><td>An explicit "approved" on the agent's design, or changes.</td></tr>
+  <tr><td><strong>Evidence Check</strong></td><td>In stand-up</td><td>Builder</td><td>Items move to Done only with a production check and a closed post-deploy ticket.</td></tr>
+  <tr><td><strong>Skill Retro</strong></td><td>Monthly, or in your retro</td><td>Whole team, led by the Skill Steward</td><td>Personal rules worth sharing are promoted into the shared skill, and the version is bumped.</td></tr>
+</table>
+<div class="callout callout-tip">
+  <span class="callout-label">Three times a year: Release Readiness</span>
+  Before each Spring, Summer and Winter release, the Skill Steward reads the release notes against the shared skills. Agents work from what they were trained on, so the skill has to carry what's changed.
+</div>
+
+<div class="section-h" id="artifacts">Artifacts</div>
+<table class="ph-table">
+  <tr><th>Artifact</th><th>Lane</th><th>What it holds</th></tr>
+  <tr><td><strong>Design Pack</strong></td><td>Business</td><td>The confirmed play-back, decision tree, design, UI/UX review notes, flags for the platform team, and <code>DRAFT</code> files.</td></tr>
+  <tr><td><strong>Delivery Design</strong></td><td>Build</td><td>Context, user journeys, data model, automation, access, manual steps, test plan, risks, open questions, out of scope.</td></tr>
+  <tr><td><strong>Pull Request</strong></td><td>Build</td><td>What, why and how to test, with the ticket id and the skill version that produced it.</td></tr>
+  <tr><td><strong>Post-deploy Ticket</strong></td><td>Build</td><td>Every hand step, per org. One per branch, never a second.</td></tr>
+  <tr><td><strong>The Shared Skill</strong></td><td>Both</td><td>The team's policy, versioned with a changelog. See <a href="#policy" style="color:var(--blue)">the skill is the policy</a>.</td></tr>
+</table>
+
+<div class="section-h" id="dod">The PACE Definition of Done</div>
+<p class="section-sub">Copy this onto your board. An item is done when every line is true.</p>
+<div class="skill-block">
+  <div class="sb-head"><span class="sb-name">pace-definition-of-done.md</span><button class="copy-btn" onclick="copySkill(this)">Copy</button></div>
+  <pre>PACE Definition of Done (v0.1)
+
+[ ] P  The play-back was confirmed by the person who asked
+[ ] A  A named person approved the design, including the UI/UX review
+[ ] C  Built only in a personal dev sandbox; reached other orgs only through the pipeline
+[ ] C  Tests prove behaviour: "must NOT happen" cases, bulk (200+ records),
+       and a break test showing each test fails when the code is broken
+[ ] C  Hand-managed metadata, deletions and flow activations are listed as manual steps,
+       not shipped
+[ ] C  A named reviewer who isn't the author approved the PR; it was never merged on red
+[ ] C  The PR records which skill and version produced the work
+[ ] E  The feature was checked in production (read-only)
+[ ] E  Every step on the post-deploy ticket is ticked, and the ticket is closed
+       (the original ticket doesn't close while it's open)</pre>
+</div>
+
+<div class="section-h" id="policy">The skill is the policy</div>
+<p class="body-p">This is the idea I haven't seen in any other framework. In PACE, your guardrails don't live in a wiki nobody reads. They live in the <strong>shared skill</strong> every agent loads before it works. The autonomy ladder, the gates, the flag list and the Definition of Done are written into the skill, so the agent enforces them on every run, for every person.</p>
+<p class="body-p">Each skill is split in two. The <strong>shared files</strong> are the team standard: versioned, with a changelog, replaced on every update. A <strong>local folder</strong> belongs to each person. When someone says "from now on…" or corrects the agent, the rule goes into their own <code>my-rules.md</code>, which overrides the shared skill for them and survives every update.</p>
+<div class="cmd-block json">sf-deliver/
+  SKILL.md          shared: the team's policy, replaced on update
+  references/       shared
+  local/            yours, never replaced
+    config.md       your branches, orgs, ticket settings
+    my-rules.md     rules you've taught it ("from now on...")</div>
+<p class="body-p">That gives you a governance loop: someone learns something, it lands in their local rules, the Skill Retro promotes the good ones into the shared skill, and the version goes up. <strong>Changing policy becomes a pull request to the skill.</strong> It's reviewable, auditable and reversible, which is more than most delivery policies can say.</p>
+
+<div class="section-h">Principles</div>
+<ol class="principles">
+  <li><strong>Agents do the work; people own it.</strong> Every artifact has a named human owner.</li>
+  <li><strong>The skill is the policy.</strong> If a rule matters, it lives in the shared skill, not in someone's head.</li>
+  <li><strong>No play-back, no design. No design approval, no code.</strong></li>
+  <li><strong>The org wins.</strong> When a document disagrees with the org, trust the org and say which document was wrong.</li>
+  <li><strong>The sandbox is the boundary.</strong> Agents build in personal sandboxes. Production is read-only to them.</li>
+  <li><strong>Review at gates, not everywhere.</strong> Ask once per bundle. A "go" already given counts.</li>
+  <li><strong>Done means proven in production,</strong> not merged.</li>
+</ol>
+
+<div class="section-h" id="example">Worked example: sf-deliver</div>
+<p class="section-sub">My build-lane skill for Claude Code, version 1.3.1. It takes one piece of Salesforce work through eleven phases, and people approve at only five points.</p>
+<table class="ph-table">
+  <tr><th>Phase</th><th>What the agent does</th><th>PACE gate</th></tr>
+  <tr><td>1. Intake</td><td>Works out the ticket, branch name and commit message; checks for an open branch covering the same work</td><td>P (with the ticket owner)</td></tr>
+  <tr><td>2. Branch</td><td>Refreshes main, creates a separate worktree, points it at the dev sandbox, moves the ticket</td><td>Rung 1: start bundle, one "go"</td></tr>
+  <tr><td>3. Discover</td><td>Reads the repo and compares it with production, read-only</td><td>Rung 3</td></tr>
+  <tr><td>4. Design</td><td>Writes the delivery design and waits</td><td><strong>A:</strong> explicit "approved"</td></tr>
+  <tr><td>5. Build</td><td>Builds in the personal dev sandbox; retrieves anything built in Setup into Git</td><td>Rung 2</td></tr>
+  <tr><td>6. Real tests</td><td>Behaviour tests, "must NOT happen" cases, bulk, and a break test</td><td>Rung 2</td></tr>
+  <tr><td>7. Pre-PR review</td><td>Keeps hand-managed metadata, deletions and inactive flows out; diffs against production; checks for secrets; writes post-deploy steps</td><td>Rung 2</td></tr>
+  <tr><td>8. PR</td><td>Commits, pushes, raises the PR, updates the ticket, creates the post-deploy ticket</td><td>Rung 1: ship bundle, one "go"</td></tr>
+  <tr><td>9. CI failed</td><td>Reads the log and works a checklist of common Salesforce causes</td><td>Never merge on red</td></tr>
+  <tr><td>10. Test rounds</td><td>Fixes on the same branch and holds the production PR</td><td>Rung 1: hold bundle, one "go"</td></tr>
+  <tr><td>11. Tidy up</td><td>Checks the feature in production and that post-deploy steps are done, then removes the worktree</td><td><strong>E</strong>, plus a "go" for anything destructive</td></tr>
+</table>
+<p class="body-p">A few rules from the skill that capture PACE in one line each:</p>
+<ul class="checklist">
+  <li><div class="check-box"></div>"No design approval, no code."</li>
+  <li><div class="check-box"></div>"No test that still passes when the code is broken."</li>
+  <li><div class="check-box"></div>"When a document disagrees with the org, the org wins. Say which document was wrong."</li>
+  <li><div class="check-box"></div>"Every hand step lives on a post-deploy ticket (or runbook)."</li>
+  <li><div class="check-box"></div>"It doesn't write tests just to hit 75% coverage."</li>
+</ul>
+<div class="callout callout-tip">
+  <span class="callout-label">Not using Claude Code?</span>
+  PACE doesn't depend on one tool. Any agent that loads shared instructions before it works (skills, rules files, custom instructions) can carry the policy. sf-deliver is one way to do it, not the only way.
+</div>
+
+<div class="section-h" id="monday">Start on Monday</div>
+<p class="section-sub">A four-week rollout for a team lead. Don't do it all at once.</p>
+<div class="phase">
+  <div class="step"><div class="step-header"><div class="step-num" style="background:#00A1E018;color:var(--blue)">1</div><div class="step-content"><div class="step-title">Week 1 · Agree the ladder</div><div class="step-body">Copy the team charter below. In one 45-minute meeting, agree what sits on each rung for your org, and add your own flag list. Name your Platform Owner and Skill Steward.</div></div></div></div>
+  <div class="step"><div class="step-header"><div class="step-num" style="background:#F2652218;color:var(--orange)">2</div><div class="step-content"><div class="step-title">Week 2 · Put the Definition of Done on the board</div><div class="step-body">Add the PACE Definition of Done to your board and start the Evidence Check in stand-up. Stop closing tickets at merge.</div></div></div></div>
+  <div class="step"><div class="step-header"><div class="step-num" style="background:#8B5CF618;color:var(--purple)">3</div><div class="step-content"><div class="step-title">Week 3 · Run the build lane through a skill</div><div class="step-body">Pick one builder and one small ticket. Run it end to end through a delivery skill, with the ladder written into it. Note every place the agent asked too much or too little.</div></div></div></div>
+  <div class="step"><div class="step-header"><div class="step-num" style="background:#22C55E18;color:var(--green)">4</div><div class="step-content"><div class="step-title">Week 4 · Open the business lane and hold the first Skill Retro</div><div class="step-body">Run one Intake Session with a willing super user and take the design pack through a Handover Review. Then hold your first Skill Retro and ship version 1.0 of your team's skill.</div></div></div></div>
+</div>
+
+<div class="skill-block">
+  <div class="sb-head"><span class="sb-name">pace-team-charter.md</span><button class="copy-btn" onclick="copySkill(this)">Copy</button></div>
+  <pre># Our PACE team charter
+
+Team: &lt;team name>          Version: 0.1          Agreed: &lt;date>
+
+## Roles
+Platform Owner: &lt;name>
+Skill Steward:  &lt;name>
+Business Drivers: &lt;names>
+
+## Autonomy ladder (what our agents may do)
+Rung 3 · Act freely:     read repo, query production read-only, draft designs and DRAFT files
+Rung 2 · Act and report: deploy to personal dev sandboxes, write and run tests, retrieve
+Rung 1 · Ask once:       branch, push, raise PRs, update tickets, anything that deletes
+Rung 0 · Never:          production/shared deploys, merges, force-push, activating flows,
+                         shipping existing permission sets/profiles/layouts
+                         &lt;add your own>
+
+## Flag list (always goes to the Platform Owner)
+- Sensitive or regulated data
+- New objects
+- Payments
+- Integrations
+- &lt;add your own>
+
+## Gates
+P  Play-back confirmed by:           &lt;the person who asked>
+A  Design approved by:               &lt;builder; UI/UX review for user-facing changes>
+   Handover gate (business -&gt; build): &lt;platform team, when>
+   Release gate (before production):  &lt;platform team, when>
+E  Done when:                        production checked + post-deploy ticket closed
+
+## Where our policy lives
+Shared skill(s): &lt;repo / location>     Changelog owner: &lt;Skill Steward>
+Personal rules:  each person's local/my-rules.md</pre>
+</div>
+
+<div class="section-h">What PACE is not</div>
+<ul class="checklist">
+  <li><div class="check-box"></div><span><strong>Not a replacement for Scrum or Kanban.</strong> Keep your cadence. PACE adds decision rights, gates and a Definition of Done.</span></li>
+  <li><div class="check-box"></div><span><strong>Not "approve everything".</strong> Asking a person about every agent action doesn't scale, and it trains people to click yes without reading.</span></li>
+  <li><div class="check-box"></div><span><strong>Not business users deploying.</strong> The business lane designs. It never touches git, an org or a deployment.</span></li>
+  <li><div class="check-box"></div><span><strong>Not about building Agentforce agents.</strong> Salesforce's Agent Development Lifecycle covers that. PACE is about delivering Salesforce work <em>with</em> agents.</span></li>
+</ul>
+
+<div class="section-h">Further reading</div>
+<p class="section-sub">The landscape PACE builds on and differs from.</p>
+<a class="doclink" href="https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle" target="_blank" rel="noopener">AWS · AI-Driven Development Lifecycle →</a>
+<a class="doclink" href="https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html" target="_blank" rel="noopener">Böckeler · Spec-driven development tools →</a>
+<a class="doclink" href="https://www.scrum.org/node/109415" target="_blank" rel="noopener">Scrum.org · AI coding still needs accountability →</a>
+<a class="doclink" href="https://gearset.com/blog/agentforce-vibes-governing-ai-generated-code-in-your-salesforce-org/" target="_blank" rel="noopener">Gearset · Governing AI-generated code →</a>
+<a class="doclink" href="https://architect.salesforce.com/fundamentals/agent-development-lifecycle" target="_blank" rel="noopener">Salesforce · Agent Development Lifecycle →</a>
+
+<div class="success-banner">
+  <h2>Try it, then tell me where it breaks</h2>
+  <p>PACE is version 0.1. If your team tries it, I want to hear what worked, what didn't, and what your org needed that it doesn't cover. Leave a comment below or message me on <a href="https://www.linkedin.com/in/mia-pacey/" target="_blank" rel="noopener noreferrer" style="color:var(--blue)">LinkedIn</a>. Free to use and adapt; please credit "PACE by Mia Pacey" and link back here.</p>
+</div>
+
+<div class="engage-section">
+  <span class="engage-label">Found this useful?</span>
+  <div class="share-buttons">
+    <button class="share-btn native" type="button" id="nativeShareBtn">🔗 Share this page</button>
+    <a class="share-btn x" id="shareXBtn" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener noreferrer">𝕏 Share on X</a>
+    <a class="share-btn linkedin" id="shareLinkedInBtn" href="https://www.linkedin.com/sharing/share-offsite/" target="_blank" rel="noopener noreferrer">in Share on LinkedIn</a>
+  </div>
+  <div class="giscus-wrap">
+    <script src="https://giscus.app/client.js"
+      data-repo="PaceyMia/Salesforce-Guides"
+      data-repo-id="R_kgDOSzW9FA"
+      data-category="Announcements"
+      data-category-id="DIC_kwDOSzW9FM4DA4N4"
+      data-mapping="pathname"
+      data-strict="0"
+      data-reactions-enabled="1"
+      data-emit-metadata="0"
+      data-input-position="top"
+      data-theme="dark"
+      data-lang="en"
+      data-loading="lazy"
+      crossorigin="anonymous"
+      async>
+    </script>
+  </div>
+</div>
+
+<div class="footer">
+  <strong>Mia</strong><br>
+  PACE · a two-lane framework for agentic Salesforce delivery · v0.1<br>
+  <br>
+  ⚠️ Review anything an AI tool generates before it touches a real org, keep agents on personal dev sandboxes, and get business approval before using any AI workflow against production.
+</div>
+<script>
+function copySkill(btn){
+  const pre = btn.closest('.skill-block').querySelector('pre');
+  const text = pre.innerText;
+  const done = () => { btn.textContent='Copied'; btn.classList.add('copied'); setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},1600); };
+  if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done).catch(()=>fallback(text,done)); }
+  else { fallback(text,done); }
+}
+function fallback(text,done){
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.focus();ta.select();
+  try{document.execCommand('copy');done();}catch(e){}
+  document.body.removeChild(ta);
+}
+</script>
+<script>
+(function(){
+  var shareUrl = location.href;
+  var shareTitle = document.title;
+  var xBtn = document.getElementById('shareXBtn');
+  var liBtn = document.getElementById('shareLinkedInBtn');
+  var nativeBtn = document.getElementById('nativeShareBtn');
+  if (xBtn) xBtn.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareTitle) + '&url=' + encodeURIComponent(shareUrl);
+  if (liBtn) liBtn.href = 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(shareUrl);
+  if (nativeBtn) {
+    nativeBtn.addEventListener('click', function(){
+      if (navigator.share) {
+        navigator.share({ title: shareTitle, url: shareUrl }).catch(function(){});
+        return;
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(shareUrl).then(function(){
+          var original = nativeBtn.textContent;
+          nativeBtn.textContent = '✓ Link copied';
+          nativeBtn.classList.add('copied');
+          setTimeout(function(){ nativeBtn.textContent = original; nativeBtn.classList.remove('copied'); }, 1800);
+        });
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

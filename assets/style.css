@@ -206,6 +206,7 @@ code{background:#0A1628;border:1px solid var(--border);padding:2px 7px;border-ra
 .card-type.type-prompt{color:var(--purple)}
 .card-type.type-built-in{color:var(--green)}
 .card-type.type-guide{color:var(--light)}
+.card-type.type-framework{color:var(--orange)}
 
 .tag{display:inline-block;font-size:10px;padding:3px 10px;border-radius:20px;font-weight:700;letter-spacing:0.5px}
 .tag-blue{background:#00A1E018;color:var(--blue);border:1px solid #00A1E030}
