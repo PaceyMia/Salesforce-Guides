@@ -60,6 +60,21 @@
     <div class="guide-section-head"><span class="guide-section-title">⚡ Skills</span><span class="guide-section-count"></span></div>
     <div class="guide-section-cards">
 
+      <a class="guide-card" href="guides/sf-deliver.html" data-type="skill">
+        <div class="card-type type-skill">⚡ Claude skill</div>
+        <div class="guide-card-top">
+          <div class="guide-title">sf-deliver — Start to Production, One Skill</div>
+          <div class="guide-arrow">→</div>
+        </div>
+        <div class="guide-desc">One downloadable Claude Code skill for the whole Salesforce delivery loop: worktree from main, discovery against production, a design gate, tests that prove behaviour, pre-PR review, the PR and post-deploy tickets, CI fixes and tidy-up. Works with any Git-based pipeline.</div>
+        <div class="guide-meta">
+          <span class="tag tag-blue">Skill</span>
+          <span class="tag tag-orange">Delivery</span>
+          <span class="tag tag-purple">Git</span>
+          <span class="tag tag-amber">Download</span>
+        </div>
+      </a>
+
       <a class="guide-card" href="guides/salesforce-build.html" data-type="skill">
         <div class="card-type type-skill">⚡ Claude skill</div>
         <div class="guide-card-top">
@@ -357,6 +372,7 @@
 (function(){
   // Most-specific pattern first — first match wins.
   var GUIDES = [
+    { href: 'guides/sf-deliver.html', title: 'sf-deliver — Start to Production, One Skill', pattern: /sf[- ]?deliver/i },
     { href: 'guides/confetti-lwc-install.html', title: 'Install the Confetti LWC from GitHub', pattern: /confetti/i },
     { href: 'guides/worktree-create.html', title: 'Worktree Create', pattern: /worktree/i },
     { href: 'guides/sandbox-seed.html', title: 'Sandbox Seed', pattern: /sandbox seed|seed.*sandbox/i },
