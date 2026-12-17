@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>sf-deliver · A Claude Code Skill · Mia's Admin Playbook</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../assets/style.css">
+<meta name="description" content="One Claude Code skill for the whole Salesforce delivery loop: intake, worktree, discovery, a design gate, real tests, pre-PR review, PR, CI fixes and tidy-up. Download the zip.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="sf-deliver · A Claude Code Skill · Mia's Admin Playbook">
+<meta property="og:description" content="One Claude Code skill for the whole Salesforce delivery loop: intake, worktree, discovery, a design gate, real tests, pre-PR review, PR, CI fixes and tidy-up. Download the zip.">
+<meta property="og:url" content="https://paceymia.github.io/Salesforce-Guides/guides/sf-deliver.html">
+<meta property="og:site_name" content="Mia's Salesforce Guides">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="sf-deliver · A Claude Code Skill · Mia's Admin Playbook">
+<meta name="twitter:description" content="One Claude Code skill for the whole Salesforce delivery loop: intake, worktree, discovery, a design gate, real tests, pre-PR review, PR, CI fixes and tidy-up. Download the zip.">
+<style>
+.dl-hero{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:6px 0 10px}
+.dl-meta{font-size:12px;color:var(--muted)}
+details.src{margin:10px 0;border:1px solid var(--border);border-radius:10px;padding:0 14px}
+details.src summary{cursor:pointer;padding:11px 0;font-size:13px;font-weight:600;color:var(--light)}
+details.src[open] summary{border-bottom:1px solid var(--border);margin-bottom:4px}
+ol.plain{margin:6px 0 6px 20px;font-size:13px;line-height:1.75;color:var(--light)}
+ol.plain li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<a href="../" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);text-decoration:none;margin-bottom:18px">← All guides</a>
+<div class="doc-tag">Claude Code Skill · Delivery Loop</div>
+<h1>sf-deliver<br><span>start to production, one skill</span></h1>
+<p class="subtitle">One Claude Code skill for the whole Salesforce delivery loop, from "I'm starting something" to "it's in production and tidied up". It works with any Git-based Salesforce pipeline. On the first run it reads yours and saves the settings, so you set it up once.</p>
+<div class="last-updated">Updated Dec 17, 2026 · v1.3.2</div>
+
+<div class="dl-hero">
+  <a class="dl-btn" href="downloads/sf-deliver-v1.3.2.zip" download>⬇ Download sf-deliver v1.3.2 (.zip)</a>
+  <span class="dl-meta">5 files · SKILL.md, README.md, 3 reference docs · ~62 KB unzipped</span>
+</div>
+
+<div class="callout callout-tip">
+  <span class="callout-label">What this skill changes</span>
+  Without it, Claude goes straight from the ticket to code and leaves the PR, the post-deploy steps and the clean-up to you. With it, every piece of work follows the same order: worktree from main, discovery against production, a design you approve, real tests, a pre-PR review that keeps hand-managed metadata out, then the PR and tickets in one go.
+</div>
+
+<div class="section-h">The loop</div>
+<p class="section-sub">You approve at five points only: starting the work, the design, shipping, holding a production PR, and anything that deletes. If you've already answered something in the chat, it doesn't ask again.</p>
+<table class="ph-table">
+  <tr><th>#</th><th>Phase</th><th>What happens</th></tr>
+  <tr><td>0</td><td>Setup (once)</td><td>Asks whether you work in VS Code or Claude Code, detects your branches, orgs, pipeline and ticket tool, shows a table, and saves your answers to <code>local/config.md</code>.</td></tr>
+  <tr><td>1</td><td>Intake</td><td>Works out the ticket, branch name and commit message from what you already said, and checks whether an open branch already covers this work.</td></tr>
+  <tr><td>2</td><td>Branch</td><td>Refreshes main and creates a worktree folder cut from main. Points it at your dev sandbox, moves the ticket to in progress, and opens the folder in a new VS Code window or tells you where to start a new Claude Code session.</td></tr>
+  <tr><td>3</td><td>Discover</td><td>Reads the repo and compares it with production. Where they disagree, production wins.</td></tr>
+  <tr><td>4</td><td>Design gate</td><td>A short design covering users, data, automation, access, manual steps and the test plan. No code until you say "approved".</td></tr>
+  <tr><td>5</td><td>Build</td><td>Personal dev sandbox only. Retrieves anything you built in Setup so it ends up in Git.</td></tr>
+  <tr><td>6</td><td>Real tests</td><td>One test per behaviour, assertions with messages, bulk and least-privilege cases, plus a break test to prove each test can fail.</td></tr>
+  <tr><td>7</td><td>Pre-PR review</td><td>Keeps hand-managed metadata, deletions and inactive flows out. Diffs against production, checks for secrets, writes the post-deploy steps.</td></tr>
+  <tr><td>8</td><td>PR</td><td>Commit, push and a PR with What / Why / How to test. Updates the ticket and creates one post-deploy ticket.</td></tr>
+  <tr><td>9</td><td>CI failed</td><td>Reads the failed log and works through a checklist of the usual Salesforce causes.</td></tr>
+  <tr><td>10</td><td>Test rounds</td><td>Fixes go on the same branch, and the production PR is held while you retest.</td></tr>
+  <tr><td>11</td><td>Tidy up</td><td>Checks it works in production and the post-deploy steps are done, then removes the worktree.</td></tr>
+</table>
+
+<div class="callout callout-warn">
+  <span class="callout-label">What it never does</span>
+  It never deploys to production, test or shared orgs: production is read-only. It never merges PRs or force-pushes, and it never runs <code>reset --hard</code>. It doesn't ship existing permission sets, profiles or layouts, doesn't push deletions through the pipeline, and doesn't activate flows that are off in production. It also won't write tests just to hit 75%.
+</div>
+
+<div class="section-h">Before you add it</div>
+<p class="section-sub">You need all of these, set up and logged in:</p>
+<ol class="plain">
+  <li><strong>VS Code</strong> with the Claude Code extension, or the Claude Code app</li>
+  <li><strong>Git</strong></li>
+  <li><strong>Salesforce CLI</strong> (<code>sf</code>), logged in to your dev sandbox</li>
+  <li><strong>GitHub CLI</strong> (<code>gh</code>), logged in. It's optional, but without it the skill can't raise PRs for you.</li>
+</ol>
+<p class="section-sub">You also need your team's Salesforce project cloned locally (a Git repo with <code>sfdx-project.json</code>). Not sure what you've got? Paste this into Claude Code:</p>
+<div class="skill-block">
+  <div class="sb-head"><span class="sb-name">check-setup.prompt</span><button class="copy-btn" onclick="copySkill(this)">Copy</button></div>
+  <pre>Check whether git, sf and gh are set up and logged in on this machine. Tell me what's missing and how to fix it. Don't change anything without asking me.</pre>
+</div>
+
+<div class="section-h">Install it</div>
+<p class="section-sub">Don't unzip it yourself. Let Claude put it in the right place.</p>
+<ol class="plain">
+  <li><strong>Download the zip</strong> above and leave it in Downloads.</li>
+  <li><strong>Open the Claude panel</strong> and drag the zip into the chat box. In VS Code, hold <strong>Shift</strong> while you drop it, or VS Code opens the zip instead. If dragging doesn't work, give Claude the path to the zip.</li>
+  <li><strong>Paste this prompt:</strong></li>
+</ol>
+<div class="skill-block">
+  <div class="sb-head"><span class="sb-name">install.prompt</span><button class="copy-btn" onclick="copySkill(this)">Copy</button></div>
+  <pre>Add the Claude Code skill in this zip for me. Unzip it so the file ends up at `~/.claude/skills/sf-deliver/SKILL.md` (on Windows that's `C:\Users\&lt;me&gt;\.claude\skills\sf-deliver\SKILL.md`). The zip already contains a `sf-deliver` folder, so don't create a second one inside it. If an `sf-deliver` folder already exists, replace everything except its `local` folder. Then show me the final folder layout.</pre>
+</div>
+<ol class="plain" start="4">
+  <li><strong>Restart Claude Code</strong>, or start a new chat. Skills only load when a session starts.</li>
+  <li><strong>First run:</strong> open your home base project folder (not a worktree) and type <code>/sf-deliver</code>. It asks first whether you work in <strong>VS Code</strong> or <strong>Claude Code</strong> (desktop app or terminal), which decides whether each new piece of work opens a VS Code window. Then it shows a table of what it detected. Fix anything wrong in one reply, and it saves your settings so it won't ask again.</li>
+</ol>
+
+<table class="ph-table">
+  <tr><th>Installing by hand?</th><th>SKILL.md must end up at</th></tr>
+  <tr><td>Mac / Linux</td><td><code>~/.claude/skills/sf-deliver/SKILL.md</code></td></tr>
+  <tr><td>Windows</td><td><code>C:\Users\&lt;you&gt;\.claude\skills\sf-deliver\SKILL.md</code></td></tr>
+</table>
+
+<div class="section-h">Using it</div>
+<p class="section-sub">Start new work with one sentence that gives it everything up front:</p>
+<div class="skill-block">
+  <div class="sb-head"><span class="sb-name">example</span><button class="copy-btn" onclick="copySkill(this)">Copy</button></div>
+  <pre>/sf-deliver add a duplicate email check on Contact, ticket ABC-123, it's a new feature</pre>
+</div>
+<table class="ph-table">
+  <tr><th>Type</th><th>When</th></tr>
+  <tr><td><code>/sf-deliver pr</code></td><td>Ready to raise the PR</td></tr>
+  <tr><td><code>/sf-deliver ci failed</code></td><td>The PR validation failed</td></tr>
+  <tr><td><code>/sf-deliver test fixes</code></td><td>Testers sent it back</td></tr>
+  <tr><td><code>/sf-deliver tidy</code></td><td>It's in production</td></tr>
+</table>
+
+<div class="callout callout-success">
+  <span class="callout-label">Your rules survive updates</span>
+  Your settings live in <code>local/config.md</code> and your rules in <code>local/my-rules.md</code>, both inside the skill folder. Say "always", "never" or "from now on" and Claude adds a line to <code>my-rules.md</code>, which overrides the shared skill. Release zips never contain a <code>local/</code> folder, so updating is just repeating the install with the new zip. Don't edit <code>SKILL.md</code> yourself: the next update overwrites it.
+</div>
+
+<div class="section-h">Read it before you install it</div>
+<p class="section-sub">A skill is instructions Claude follows on your machine, so read what you're adding. These are the exact files in the zip.</p>
+<details class="src">
+  <summary>SKILL.md</summary>
+  <div class="skill-block">
+    <div class="sb-head"><span class="sb-name">sf-deliver/SKILL.md</span><button class="copy-btn" onclick="copySkill(this)">Copy</button></div>
+    <pre>---
+name: sf-deliver
+description: End-to-end Salesforce delivery, from &quot;I&#x27;m starting something&quot; to &quot;it&#x27;s in production and the folder is tidied up&quot;. Covers intake, branch and worktree setup, discovery, a design-before-code gate, building in a personal sandbox, writing tests that prove behaviour (not just coverage), pre-PR review, the PR, CI failure diagnosis, test-round fixes and clean-up. Use at the start of any new Salesforce work, or mid-way with a phase name (e.g. &quot;/sf-deliver pr&quot;, &quot;/sf-deliver ci failed&quot;, &quot;/sf-deliver test fixes&quot;).
+---
+
+# sf-deliver: one skill for the whole Salesforce delivery loop
+
+This skill walks a piece of Salesforce work through every phase, in order, with a human gate wherever something leaves your laptop. It is built from a few months of real delivery on a busy org: every rule in here exists because skipping it once cost hours.
+
+**The shape of it:**
+
+```
+ 0 Setup (once)  -&gt;  1 Intake  -&gt;  2 Branch  -&gt;  3 Discover  -&gt;  4 DESIGN GATE
+      -&gt;  5 Build  -&gt;  6 Real tests  -&gt;  7 Pre-PR review  -&gt;  8 PR
+      -&gt;  9 CI  -&gt;  10 Test rounds  -&gt;  11 Tidy up
+```
+
+**Every run starts here, before anything else:**
+
+1. Read `local/config.md` in this skill&#x27;s folder (`~/.claude/skills/sf-deliver/local/config.md`).
+   - **Missing?** Run Phase 0 (first-run setup), then carry on with what the user asked for.
+   - **Present?** Use it. Never ask the setup questions again.
+2. Read `local/my-rules.md` if it exists. These are this person&#x27;s own standing instructions. **Where they conflict with this file, `my-rules.md` wins.**
+3. If the `version:` in `local/config.md` is older than the `version:` at the bottom of this file, say once: &quot;sf-deliver was updated to vX, here&#x27;s what changed&quot; (one line from the changelog), then update `version:` in the config. If the config is missing any setting from the Phase 0 tables, detect those settings and ask about **only** them in one message, then add them to the config.
+
+**Shared vs local files:** everything in this folder except `local/` is the shared skill, and an update replaces it. `local/` belongs to the user, and an update never touches it. Write personal settings and rules **only** into `local/`, never into this file or `references/`. The config lives in the skill folder, not project memory, because each worktree has its own memory folder and would otherwise run setup again.
+
+**Learning the user&#x27;s rules:** when the user corrects how this skill works, or says &quot;always&quot;, &quot;never&quot; or &quot;from now on&quot; about the delivery process, append the rule to `local/my-rules.md` in this format and tell them it&#x27;s saved:
+
+```
+- &lt;the rule, one line&gt; (&lt;date&gt;). Why: &lt;their reason&gt;
+```
+
+Facts about a specific piece of work go in the branch&#x27;s `pr-context` memory instead.
+
+**Jumping in mid-way:** if the user names a phase (&quot;pr&quot;, &quot;ci failed&quot;, &quot;test fixes&quot;, &quot;tidy&quot;), go straight to it. Read the branch&#x27;s memory (`pr-context`) first so you know the ticket, the design and the test plan.
+
+**House rules for Claude while running this skill:**
+
+- **Never ask what&#x27;s already known.** Before every question or confirmation, check (in order) this chat, the branch&#x27;s `pr-context` memory, `local/config.md` and `local/my-rules.md`. If the answer is there, use it and state it in one line (&quot;Using ticket ABC-123 from earlier&quot;), then move on. The user can correct the line; they shouldn&#x27;t have to repeat themselves.
+- **Ask once per bundle, not once per command.** There are only three approval points in the whole flow, and each shows everything that will happen and then takes one &quot;go&quot;:
+  1. **Start bundle** (Phase 2): refresh main, create the worktree, set the org, move the ticket to in progress.
+  2. **Ship bundle** (Phase 8): stage, commit, push, open the PR, update the ticket, create or update the post-deploy ticket.
+  3. **Hold bundle** (Phase 10): put the production PR on hold and comment why.
+
+  Plus the design approval (Phase 4) and anything destructive (removing a worktree or branch).
+- **A go given earlier in the chat counts.** &quot;Raise the PR when the tests pass&quot; is the ship-bundle go. Don&#x27;t ask again unless something changed since (new files, failed step, different scope).
+- **No go needed** for read-only commands, local files, memory writes, or deploys and test runs against the personal dev sandbox.
+- If a command fails: STOP. Explain the error in plain English, offer one safe recovery. Never retry blindly.
+- Never `--force` anything (push, worktree remove, reset). Never `git reset --hard`. A merge conflict means STOP and escalate.
+- Evidence beats documents. If a doc, a ticket or this skill disagrees with something you checked in the org, follow the evidence and say which source was wrong.
+
+---
+
+## Phase 0: First-run setup (once per person, then never again)
+
+Only runs when `local/config.md` doesn&#x27;t exist.
+
+**Step 1: detect before asking.** Run these read-only commands and pre-fill as much as possible:
+
+```bash
+git remote show origin                  # HEAD branch = MAIN_BRANCH guess
+git branch -r                           # look for staging / develop / integration branches
+sf org list                             # sandbox and production aliases
+gh auth status                          # is GitHub CLI ready?
+cat .forceignore sfdx-project.json      # API version, ignore rules
+ls .github/workflows                    # then read each: trigger paths, test level, what happens after merge
+gh api repos/{owner}/{repo}/branches/&lt;branch&gt;/protection   # are checks required before merge?
+```
+
+**On Windows:** if an `sf` command fails in Git Bash (for example `&#x27;C:\Program&#x27; is not recognized`), run it in PowerShell instead, and add `--json` when you need to read the output.
+
+**How to read the results:**
+
+- **`BRANCH_PREFIXES` from remote branches:** count the first part of each `origin/&lt;prefix&gt;/...` name, then **ignore** branches the pipeline or bots made (`promote/`, `release/`, `dependabot/`, `copilot/`), `revert-*` branches and one-offs. **Never offer a capitalised prefix** (`GP/`, `Fix/`): list those separately as a warning, because they collide with the lowercase name on case-insensitive file systems. Offer what&#x27;s left as the starting list.
+- **`DEV_ORG`:** start from the org marked as the default (`isDefaultUsername`). If it looks personal (a sandbox named after the user), use it. If there&#x27;s no default, or several sandboxes look personal, list them and ask which one is theirs. Never pick the test, CI or production org.
+- **`WORK_IN`:** can&#x27;t be detected reliably, so always ask it, as the first question in the Step 2 message: &quot;Do you work in VS Code (with the Claude Code extension) or in Claude Code itself (the desktop app or the terminal)?&quot; Never assume VS Code.
+- **`CI_RUN_AS`:** the CI username is hidden in repository secrets, so it can&#x27;t be detected. Set `unknown` unless the user knows. `unknown` is treated as a restricted user, which is the safe choice for tests.
+- **`TICKET_STATUSES`:** check which ticket tool is connected. Status names usually belong to a list or project, so they often can&#x27;t be confirmed until there&#x27;s a real ticket. Pre-fill from the user&#x27;s answer or the tool&#x27;s defaults, and mark them `unconfirmed`. The first time the skill updates a ticket (Phase 2e), compare them against that ticket&#x27;s real statuses, correct `local/config.md` if they differ, and remove the `unconfirmed` mark.
+
+**Step 2: show the pre-filled table and ask only for the gaps or anything that looks wrong.** Ask in one message, not one question at a time.
+
+Values in angle brackets are placeholders. Fill them from what Step 1 detected; never copy an example as if it were the answer.
+
+**How you work**
+
+| Setting | What it means | Options |
+|---|---|---|
+| `WORK_IN` | Where each new worktree is opened. Ask this first; never assume. | `vscode` (opens a new VS Code window), `claude-code` (you open a new Claude Code session in the folder yourself) |
+
+**Repo and orgs**
+
+| Setting | What it means | Placeholder |
+|---|---|---|
+| `HOME_BASE` | The main repo folder. Stays on the main branch, never built in. | `&lt;path to repo&gt;` |
+| `MAIN_BRANCH` | The branch that matches production. New branches are cut from here. | `&lt;main branch&gt;` |
+| `INTEGRATION_BRANCH` | Where PRs merge to, if different from main. Feeds the test environments. **Never branch from it.** `none` if PRs go straight to main. | `&lt;integration branch or none&gt;` |
+| `SOURCE_PATH` | The package directory from `sfdx-project.json`. | `&lt;source path&gt;` |
+| `DEV_ORG` | Your personal dev sandbox alias. The only org you deploy to. | `&lt;dev alias&gt;` |
+| `PROD_ORG` | Production alias, **read-only** (queries and retrieves only). | `&lt;prod alias&gt;` |
+| `TEST_ENV_NAME` | The org where people test before production. | `&lt;test env name&gt;` |
+| `CI_ORG_NAME` | The org the PR validation runs against (may be the same as above). | `&lt;ci org name&gt;` |
+
+**Pipeline (read from the CI workflow files)**
+
+| Setting | What it means | Options |
+|---|---|---|
+| `CI_TRIGGER_PATHS` | Paths that start a validation run. Changes elsewhere (docs) run nothing. | `&lt;paths or &quot;all&quot;&gt;` |
+| `CI_TEST_LEVEL` | Test level the validation uses. | `RunRelevantTests`, `RunLocalTests`, `RunSpecifiedTests` |
+| `CI_RUN_AS` | Is the CI user an admin or a restricted integration user? Can&#x27;t be detected; ask, or leave `unknown`. | `admin`, `integration user`, `unknown` |
+| `CHECKS_REQUIRED` | Does GitHub block merging when validation fails? | `yes`, `no` |
+| `PROMOTION_MODEL` | How changes reach production after merge. | `auto-pr` (pipeline opens a production PR per source branch), `release-branch`, `manual`, `direct` (PRs go to main) |
+| `PROMOTION_COPIES_FILES` | For `auto-pr`: does promotion copy whole files from the integration branch? | `yes`, `no`, `unknown` |
+
+**Team policies** (the defaults are recommended; change them only if your team really works differently)
+
+| Setting | What it means | Default |
+|---|---|---|
+| `HAND_MANAGED_METADATA` | Types edited by hand in production, so an **existing** one is never deployed (the repo copy is stale). New ones ship. | `PermissionSet, PermissionSetGroup, Profile, Layout` |
+| `DESTRUCTIVE_CHANGES` | Do deletions go through the pipeline, or by hand per org? | `manual` |
+| `SCRIPTS_DIR` | Where hand-run scripts and destructive manifests live (never a folder the pipeline reads). | `&lt;scripts folder&gt;` |
+| `PROD_IS_TRUTH` | When repo and production config disagree, production wins. | `yes` |
+
+**Tickets and naming**
+
+| Setting | What it means | Placeholder |
+|---|---|---|
+| `TICKET_TOOL` | The connected ticket tool, or `none`. | `&lt;tool or none&gt;` |
+| `TICKET_STATUSES` | Exact status names for: in progress / ready for test / done. Wrong names fail. | `&lt;in progress&gt;`, `&lt;ready for test&gt;`, `&lt;done&gt;` |
+| `POST_DEPLOY_TICKETS` | Where post-deploy steps go. | `linked-task`, `subtasks`, `checklist-on-original`, `runbook-file` |
+| `POST_DEPLOY_ASSIGNEE` | Who does the hand steps in production. | `&lt;name or me&gt;` |
+| `BRANCH_PREFIXES` | Allowed branch prefixes. Read them from existing remote branches if the team has no list. Don&#x27;t invent new ones. | `&lt;prefix list&gt;` |
+| `PREFIX_RULE` | When two prefixes fit, which wins? | `&lt;e.g. feature area over technology&gt;` |
+
+**Step 3: save it.** Write `~/.claude/skills/sf-deliver/local/config.md`:
+
+```markdown
+---
+version: &lt;the version at the bottom of SKILL.md&gt;
+set_up: &lt;today&#x27;s date&gt;
+---
+HOME_BASE: ...
+MAIN_BRANCH: ...
+(one line per setting)
+```
+
+Create an empty `local/my-rules.md` with the heading `# My sf-deliver rules (these override the shared skill)`.
+
+Tell the user: &quot;Setup saved. You won&#x27;t be asked again. To change a setting, say &#x27;sf-deliver: change DEV_ORG to x&#x27;, or edit `local/config.md`.&quot; When they ask for a change like that, edit the one line and confirm it.
+
+---
+
+## Phase 1: Intake
+
+**Read the opening message first.** Only ask what it doesn&#x27;t already answer. If someone says &quot;fixing the broken Contact trigger, ticket ABC-123&quot;, don&#x27;t ask whether it&#x27;s a fix, what object, or the ticket number.
+
+The four things you need:
+
+1. One sentence: what are we building or fixing?
+2. New feature, fix, or tech debt (removing/consolidating with no behaviour change)?
+3. Which objects or areas does it touch?
+4. Ticket number (or &quot;no ticket&quot;).
+
+**Then, before proposing a new branch, check for a waiting one.** One stream of related work = one branch = one PR to production. Fewer branches means fewer production PRs to order and review.
+
+```bash
+gh pr list --base &lt;MAIN_BRANCH&gt; --state open      # PRs waiting for production
+gh pr list --base &lt;INTEGRATION_BRANCH&gt; --state open
+git worktree list
+```
+
+If an open branch touches the same files or feature area, propose putting the work there. Only propose a new branch when nothing fits, and say why.
+
+**Draft and confirm in one go** (ask &quot;confirm or tell me what to change&quot;):
+
+- **Branch name:** `&lt;prefix&gt;/&lt;max-4-word-kebab-description&gt;`, all lowercase, prefix from `BRANCH_PREFIXES`, ties settled by `PREFIX_RULE`. Lowercase matters: branch names that differ only by case collide on case-insensitive file systems and can break `git fetch` for everyone.
+- **Worktree folder:** branch name with `/` swapped for `-`.
+- **Commit message:** 70 characters max, imperative (&quot;Add duplicate email check to Contact&quot;), never &quot;fix&quot; or &quot;updates&quot;.
+- **PR draft:** What changed / Why / How to test in `&lt;TEST_ENV_NAME&gt;`, plus ticket link.
+
+---
+
+## Phase 2: Branch and worktree
+
+Each piece of work gets its own folder beside the home base, so a long build in one window or session never blocks a quick fix in another. **Never write feature files on the main branch**, not even &quot;just a quick one&quot;. Reading and researching before branching is fine; creating files is not.
+
+**This whole phase is the start bundle:** show steps 2b to 2e together as one list with the real commands filled in, take one &quot;go&quot;, then run them in order. Step 2a needs no go. Stop the bundle only if a step fails.
+
+**Step 2a: seed the new session&#x27;s memory (no &quot;go&quot; needed, local files only).**
+The new window or session starts a fresh Claude session with no memory of this one. Write a `pr-context` memory into the new folder&#x27;s project memory directory with: branch, ticket, PR title, why it&#x27;s being built, how to test (numbered), and a &quot;Design&quot; heading to fill in at Phase 4. Copy across any existing memories relevant to the objects or feature area. Skip unrelated ones.
+
+**Step 2b: refresh main properly.** A bare fetch only moves the remote pointer; your home base stays stale and becomes a misleading reference when you compare what already exists.
+
+```bash
+git -C &lt;HOME_BASE&gt; fetch origin
+git -C &lt;HOME_BASE&gt; merge --ff-only origin/&lt;MAIN_BRANCH&gt;
+```
+
+If ff-only refuses (local edits or divergence), STOP and report. Don&#x27;t reset, don&#x27;t rebase.
+
+**Step 2c: create the worktree from main, not the integration branch.** The integration branch holds other people&#x27;s unverified work; building on it means your PR drags their changes along.
+
+```bash
+git -C &lt;HOME_BASE&gt; worktree add -b &lt;branch&gt; ../&lt;folder&gt; origin/&lt;MAIN_BRANCH&gt;
+```
+
+If git says the branch is checked out elsewhere: STOP, that&#x27;s protective. Ask whether they meant to continue that work instead.
+
+**Step 2d: point the folder at the personal sandbox and open it.** How it opens depends on `WORK_IN`:
+
+- **`vscode`:**
+  ```bash
+  cd ../&lt;folder&gt;; sf config set target-org &lt;DEV_ORG&gt;; code .
+  ```
+- **`claude-code`:** set the org only. Don&#x27;t run `code .`, and don&#x27;t open any editor.
+  ```bash
+  cd ../&lt;folder&gt;; sf config set target-org &lt;DEV_ORG&gt;
+  ```
+
+Never set target-org to a shared, test or production org.
+
+**Step 2e: update the ticket:** move to in progress, comment the branch name, folder and base commit. If `TICKET_STATUSES` is marked `unconfirmed`, read this ticket&#x27;s real status list first and fix the config (see Phase 0).
+
+**Step 2f: hand over.** Tell them how to get to the new folder, following `WORK_IN`:
+
+- **`vscode`:** &quot;A new VS Code window has opened on `&lt;folder&gt;`. Open the Claude panel there.&quot;
+- **`claude-code`:** &quot;Start a new Claude Code session in `&lt;full path to folder&gt;`.&quot; In the desktop app, that&#x27;s a new session with that folder selected. In a terminal, it&#x27;s `cd &lt;full path to folder&gt;` and then `claude`.
+
+Don&#x27;t tell the user to type &quot;done&quot; or &quot;go&quot; in the new session (the first message names the chat). Give them a ready-to-paste opening message that&#x27;s a meaningful label:
+
+&gt; `Add duplicate email check on Contact (ABC-123), discovery and design on feat/contact-duplicate-email`
+
+---
+
+## Phase 3: Discover (read-only)
+
+Goal: understand what already exists before deciding anything. Nothing is created in this phase.
+
+- **Read the repo first** for objects, fields, triggers, flows and Apex that touch the area. Grep for every writer of the fields involved.
+- **Production is the truth for config** (when `PROD_IS_TRUTH` is yes, the default). When the repo and production disagree (custom metadata values, picklists, whether a flow is active, permission sets, layouts), production wins. Retrieve into a scratch folder and compare:
+  ```bash
+  sf project retrieve start --target-org &lt;PROD_ORG&gt; --metadata &lt;Type&gt;:&lt;Name&gt; --output-dir &lt;scratch&gt;
+  ```
+- **Confirm a bug before calling it one.** Sandboxes are full of seeded data. Trace the code path that writes the field, read its guards, and check who created the odd record and when. Until you find the path, call it &quot;data anomaly, cause unconfirmed&quot;.
+- **Check the limits that bite late:** field lengths (they drift between orgs), formula field count on busy objects, licence counts for external-user work, whether flows you&#x27;ll touch are active in production.
+- **Business source documents win.** If the business supplied a form, PDF or signed-off wording, it beats the ticket text and your own suggestions. Flag the conflict; don&#x27;t silently pick.
+
+Record anything surprising in the branch&#x27;s memory as you go.
+
+---
+
+## Phase 4: The design gate (no code until this passes)
+
+**When to stop and design:** as soon as you can answer most of these. If you can&#x27;t answer them yet, keep discovering or ask. If you can answer all of them in one sentence each, the change is small: write a short design (five lines) and move on. Never skip the gate entirely.
+
+1. **Who** uses it, and what do they do step by step?
+2. **What data** is created, read or changed? New objects or fields?
+3. **What automation** fires (triggers, flows, batches, emails), including what already exists that will now fire too?
+4. **Who can see what?** Sharing, permission sets, portal or guest access.
+5. **What can&#x27;t ship through the pipeline** and needs a hand step in each org?
+6. **How will we prove it works?** The list of behaviours the tests must prove.
+
+**Write the design.** Put it in the branch&#x27;s `pr-context` memory under &quot;Design&quot;, or as a plan document for anything bigger than a day. Use these headings, and only the ones that apply:
+
+```
+## Context            what problem, for whom, what &quot;done&quot; looks like
+## User journeys      numbered steps per persona, in plain English
+## Data model         objects, fields (type, length, description), relationships, why lookup vs master-detail
+## Automation         what fires when, in what order, bulk behaviour
+## Access             OWD, sharing, permission sets, Apex sharing keyword per class and why
+## Manual steps       per org: things the pipeline can&#x27;t or mustn&#x27;t do
+## Test plan          behaviours to prove (see Phase 6), including the &quot;must NOT happen&quot; ones
+## Risks              what could break that isn&#x27;t part of this change
+## Open questions     each one with your recommended answer
+## Out of scope       said out loud so nobody assumes it
+```
+
+**For anything a stakeholder will see**, make a visual mock or clickable demo before building, and get reactions on the mock. Changing a mock costs minutes; changing a built LWC costs a day.
+
+**Get an explicit &quot;approved&quot;.** Then save each decision to memory with the date so it&#x27;s never re-asked. Open questions that don&#x27;t block the first slice go into a &quot;questions bank&quot; in memory and get asked together, not one interruption at a time.
+
+**If scope changes mid-build, update the design first,** then the code. The design is the contract the tests are written against.
+
+---
+
+## Phase 5: Build (personal sandbox only)
+
+- Every deploy names the org: `sf project deploy start --source-dir &lt;path&gt; --target-org &lt;DEV_ORG&gt;`.
+- **Built it in Setup? Retrieve it.** Clicks in the sandbox aren&#x27;t in Git until retrieved. If the sandbox has source tracking, preview first, then retrieve:
+  ```bash
+  sf project retrieve preview --target-org &lt;DEV_ORG&gt;
+  sf project retrieve start --target-org &lt;DEV_ORG&gt;
+  ```
+  Without tracking, retrieve each component by name (`--metadata CustomField:Account.My_Field__c`, `Flow:My_Flow`, `FlexiPage:My_Page`). Then check `git status` against the list of what the user says they built: anything they built that isn&#x27;t in the diff wasn&#x27;t retrieved, and anything in the diff they didn&#x27;t build is noise.
+- **Deploy objects by folder** (`--source-dir &lt;SOURCE_PATH&gt;/.../objects/My_Object__c`), never as a `CustomObject` member in a package.xml. A manifest deploy of an object without its field members can report success while deleting the fields. After any object deploy, check the fields actually landed (`sf sobject describe`).
+- **Shared sandboxes:** if other branches deploy the same classes to the same sandbox, check what&#x27;s in the org before deploying, or you&#x27;ll silently overwrite each other&#x27;s work.
+- **Describe everything.** Every new field gets a `&lt;description&gt;` (what it stores, how it&#x27;s populated: &quot;Manually entered&quot; or &quot;Set by &lt;automation&gt;&quot;). Every flow gets a flow-level description and one on each element explaining *why*.
+- **Apex sharing:** default `with sharing` or `inherited sharing`. Any class taking a record Id from the browser must enforce sharing or check access itself. `without sharing` only for a documented reason, kept as small as possible.
+- **Don&#x27;t swallow exceptions** into a generic message. It makes CI failures impossible to diagnose.
+- **Seed scripts run the real code.** No trigger bypasses in seed data: you want to see what fires before production does. Use `.invalid` email domains.
+- **Permission sets for testing:** grant yourself access in the dev sandbox so you can review. Whether that file ships is decided in Phase 7, not here.
+- **Never activate a flow that&#x27;s inactive in production**, in any org. If it needs turning on, that&#x27;s a go-live step.
+- Commit locally as you go. Don&#x27;t push yet.
+
+---
+
+## Phase 6: Real tests (prove behaviour, not coverage)
+
+Coverage is a side effect. A test exists to fail when the behaviour it guards breaks. Write tests from the design&#x27;s test plan, not from the code. Full guidance: [references/testing.md](references/testing.md).
+
+**Minimum bar for every test class:**
+
+1. **One test per behaviour in the design&#x27;s test plan**, named for the behaviour: `duplicateEmailOnSameAccountIsBlocked`, not `testMethod1`.
+2. **Every assertion checks a specific outcome and carries a message** that states the business rule: `Assert.areEqual(1, errors.size(), &#x27;A second Contact with the same email on one Account must be rejected&#x27;)`.
+3. **The &quot;must NOT happen&quot; cases:** wrong user can&#x27;t see it, email doesn&#x27;t send, record isn&#x27;t created, guest gets nothing.
+4. **Bulk:** at least one test with 200+ records through the trigger or batch path.
+5. **Access:** run as a realistic least-privileged user with `System.runAs`, not only as admin.
+6. **Self-provisioned data:** direct `new SObject(...)` inserts for anything the test needs (templates, groups, config records). Never `SeeAllData`, never rely on org data, don&#x27;t depend on a shared factory whose CI copy may differ.
+7. **The break test:** before calling it done, break the code deliberately (comment out the key line, flip a condition) and run the tests. If they still pass, they aren&#x27;t testing anything. Put the code back.
+
+**LWC changes:** if the component has a `__tests__` folder, run its Jest tests (`npm test -- --testPathPattern=&lt;componentName&gt;`) and update them when behaviour changed. CI may not run Jest, so a broken Jest test can sit unnoticed. Don&#x27;t write new Jest suites unless the design asks for them.
+
+**Commit the test class with the class it tests**, in the same branch. If `CI_TEST_LEVEL` is `RunRelevantTests`, CI picks tests from coverage data the CI org already holds, so a test that only exists in your sandbox is never run and new code shows 0% coverage.
+
+Run locally before moving on:
+
+```bash
+sf apex run test --class-names MyClassTest --synchronous --code-coverage --result-format human --target-org &lt;DEV_ORG&gt;
+```
+
+A local pass rules out logic errors only. CI runs in a different org with different data, users and shared-class copies: see [references/ci-failures.md](references/ci-failures.md).
+
+---
+
+## Phase 7: Pre-PR review
+
+Ask &quot;are we ready for a PR?&quot; before starting this phase, unless the user already said so in this chat. Everything in this phase is read-only or local, so it runs without further gos. Then work through the list. Full detail: [references/metadata-rules.md](references/metadata-rules.md).
+
+```bash
+git status
+git diff --stat origin/&lt;MAIN_BRANCH&gt;...HEAD
+```
+
+1. **Noise:** profile diffs, timestamp-only or Id-only XML changes, components nobody mentioned. Ask keep or discard for each.
+2. **Existing `HAND_MANAGED_METADATA` never ships** (default: permission sets, permission set groups, profiles, page layouts). These are hand-edited in production, so the repo copy is stale and deploying it strips whatever was added there. For each modified one: `git diff` it, record the change, `git checkout --` it, add it to the **manual steps** list. Brand-new ones (not on the main branch) ship normally.
+3. **Deletions** (when `DESTRUCTIVE_CHANGES` is `manual`, the default): remove from source, put a destructive manifest under `&lt;SCRIPTS_DIR&gt;/&lt;topic&gt;/` (never a folder the pipeline reads), and write the per-org runbook. If your pipeline handles deletions, follow its convention, and still list the order of steps in the PR.
+4. **Production diff:** retrieve every file in the PR&#x27;s delta from production and diff it. Anything production changed by hand that your branch would revert must be aligned first. **Keep that retrieved copy** in the scratch folder and note its path in `pr-context`. It&#x27;s the rollback package if the release has to be backed out.
+4b. **Shared files on the integration branch** (skip if `INTEGRATION_BRANCH` is `none`): check whether other branches have changed the same files on the integration branch and haven&#x27;t reached production yet:
+   ```bash
+   git fetch origin
+   git log --oneline origin/&lt;MAIN_BRANCH&gt;..origin/&lt;INTEGRATION_BRANCH&gt; -- &lt;each changed file&gt;
+   ```
+   If anything comes back, say which branch and PR it came from. If `PROMOTION_COPIES_FILES` is yes (or unknown), promotion copies the **whole file** from the integration branch, so the other branch&#x27;s unreleased change would ride into production inside your PR (or yours into theirs). Agree the order with the other author before merging.
+4c. **Secrets:** search the diff for keys, tokens and passwords (`git diff origin/&lt;MAIN_BRANCH&gt;...HEAD | grep -iE &quot;secret|password|api[_-]?key|token|AKIA&quot;`). Credentials belong in Named Credentials or protected custom metadata, never in source.
+5. **Flows:** any flow file set to Active that&#x27;s inactive in production comes out or goes to Draft; activation becomes a go-live step.
+6. **Things the target orgs may refuse or skip:** email templates, sites, and anything a `.forceignore` on the integration branch leaves out. See the metadata rules reference.
+7. **Field descriptions** present on every new field.
+8. **End-to-end walkthrough:** walk the whole release per org (`&lt;CI_ORG_NAME&gt;`, `&lt;TEST_ENV_NAME&gt;`, production) and list every hand step: settings, data the code depends on, sharing recalcs, flows to activate, access to grant, layouts to update. Check each org&#x27;s actual state with read-only queries. Items 2, 3, 5 and 6 above feed this list too.
+
+**Write the post-deploy steps list** into the branch&#x27;s `pr-context` memory under &quot;Post-deploy steps&quot;, in this shape. Phase 8 turns it into a ticket.
+
+```
+| # | Org        | When                 | Step (exact, clickable-level detail)                          | Done |
+|---|------------|----------------------|---------------------------------------------------------------|------|
+| 1 | CI, test   | Before validation    | Create email template &quot;Booking Confirmed&quot; in folder X        | [ ]  |
+| 2 | Production | After deploy lands   | Permission set &quot;Events Edit&quot;: grant Edit on Booking__c.Seats__c | [ ]  |
+| 3 | Production | After deploy lands   | Activate flow Booking_Confirmation (version N)                | [ ]  |
+| 4 | Production | After deploy lands   | Add Booking__c.Seats__c to the &quot;Booking&quot; page layout          | [ ]  |
+```
+
+Each step must be doable by someone who wasn&#x27;t on the build: exact names, the exact access level, and &quot;before&quot; or &quot;after&quot; the deploy. If the list is empty, write &quot;None&quot; and say why. An empty list on a branch with new fields almost always means something was missed (access and layouts).
+
+---
+
+## Phase 8: Commit, push, PR
+
+**This is the ship bundle.** Show everything in one message: the file list, the commit message, the PR title and body, the ticket comment and status change, and the post-deploy ticket text. Take one &quot;go&quot; (or use one already given in chat), then run it all in order. Stop only if a step fails.
+
+**Put the ticket id in the PR title** (`ABC-123: Add duplicate email check`). Pipelines that auto-create the production PR often reuse the source PR&#x27;s title, so the id then carries through to production.
+
+```bash
+git add &lt;confirmed files&gt;
+git commit -m &quot;&lt;confirmed message&gt;&quot;
+git push -u origin HEAD
+gh pr create --base &lt;PR_BASE&gt; --title &quot;&lt;title&gt;&quot; --body &quot;&lt;body&gt;&quot;
+```
+
+**`&lt;PR_BASE&gt;` is `&lt;INTEGRATION_BRANCH&gt;`, or `&lt;MAIN_BRANCH&gt;` if there&#x27;s no integration branch.** If it went to the wrong base: `gh pr edit &lt;n&gt; --base &lt;PR_BASE&gt;`.
+
+**PR body:**
+
+```
+What changed: &lt;one sentence&gt;
+Why: &lt;one sentence: the business reason or the bug&gt;
+How to test in &lt;TEST_ENV_NAME&gt;: &lt;numbered steps a tester can follow&gt;
+
+Manual steps (per org): &lt;list from Phase 7, or &quot;None&quot;&gt;
+Ticket: &lt;link&gt;
+```
+
+Keep PR bodies to what changed, why, how to test, technical risk and manual steps. A PR is a code review; sign-off conversations belong wherever your team holds them.
+
+**Push docs separately from code.** If CI only triggers on `CI_TRIGGER_PATHS`, a comment-only change inside them still re-runs the full validation. Docs-only commits cost nothing.
+
+### Update the tickets (part of the ship bundle, no separate go)
+
+1. **Original ticket:** comment `PR opened: &lt;url&gt; - &lt;title&gt;`, plus &quot;Post-deploy steps: &lt;link or &#x27;none&#x27;&gt;&quot;. Move it to the &quot;ready for test&quot; status from `TICKET_STATUSES`. If the status is rejected, fetch the list&#x27;s real statuses and ask which to use.
+2. **Post-deploy steps ticket** (only if the Phase 7 list has steps). Follow `POST_DEPLOY_TICKETS`:
+   - `linked-task`: create `[Post-deploy] &lt;feature&gt; - &lt;original ticket id&gt;`. Put one checkbox per step from the table in the description (org, when, exact step), plus: &quot;Do the &#x27;after deploy&#x27; steps only once PR &lt;url&gt; has reached that org.&quot; Link it to the original ticket and assign it to `POST_DEPLOY_ASSIGNEE`.
+   - `subtasks`: one subtask per step under the original ticket.
+   - `checklist-on-original`: add the steps as a checklist on the original ticket.
+   - `runbook-file`: write `docs/runbooks/&lt;branch-folder&gt;.md` with the table. Commit it as its own docs-only commit.
+3. **If a post-deploy ticket already exists for this branch** (check `pr-context` for its id), **update** it: add the new steps and keep the ticked ones. Never create a second one.
+4. Save the post-deploy ticket id and link in `pr-context`.
+
+If the ticket tool isn&#x27;t connected or errors, give the user the full text ready to paste, and say plainly that the ticket wasn&#x27;t created. It must never silently drop.
+
+---
+
+## Phase 9: CI failed
+
+**Never merge on red,** even if GitHub lets you. If `CHECKS_REQUIRED` is no, a failed PR can still be merged, and it then fails in the deploy to the test environments instead.
+
+Pull the log: `gh run view &lt;run-id&gt; --log-failed`. Diagnose in the order in [references/ci-failures.md](references/ci-failures.md). The first question is always: **did the tests run at all?** (Execution time 0 ms means setup failed, not assertions.)
+
+After a fix: deploy to the dev sandbox, re-run the affected tests, then push.
+
+---
+
+## Phase 10: Testing found things
+
+**Always:** fixes come from the **same branch**, in the same worktree. Don&#x27;t start a new branch. Log each change as a checklist on a feedback ticket linked to the original. Any new hand steps go into the **same** post-deploy ticket (Phase 8, rule 3).
+
+1. Check local matches remote: `git fetch origin; git status; git rev-parse --short HEAD origin/&lt;branch&gt;`.
+2. Fix, test (Phase 6 bar still applies), review (Phase 7), push.
+3. Open a **new PR from the same branch** to `&lt;PR_BASE&gt;` (the first one is merged), linking the original PR.
+
+**Then follow `PROMOTION_MODEL`:**
+
+- **`auto-pr`** (the pipeline opens a production PR per source branch). Using the same branch name is what makes the fixes land in the **same** production PR:
+  - Before step 3, **hold the production PR** (the hold bundle, one go): `gh pr ready &lt;n&gt; --undo`, plus a comment saying why and linking the feedback ticket. Draft PRs can usually still be updated by the pipeline. Never close it: a closed PR makes the pipeline open a second one.
+  - After each merge and retest, confirm the production PR picked up the new commit: `gh pr view &lt;n&gt; --json commits,body`.
+  - When testing passes: `gh pr ready &lt;n&gt;`, confirm the production validation passes, and comment that the hold is lifted.
+- **`release-branch` or `manual`:** tell whoever cuts the release that the feature has follow-up commits, so the release includes all of them, not just the first.
+- **`direct`:** nothing extra. Each fix PR deploys on merge.
+
+**Hand-managed metadata this branch created** and that hasn&#x27;t reached production yet can still ship in a fix round (check it&#x27;s not on main: `git cat-file -e origin/&lt;MAIN_BRANCH&gt;:&lt;path&gt;`). Once it&#x27;s on main, the Phase 7 rule applies.
+
+---
+
+## Phase 11: Tidy up
+
+Only once the change is **in production**, not when the first PR merges. Until then, test-round fixes still need this branch.
+
+From the home base window or session, with &quot;go&quot;:
+
+```bash
+git -C &lt;HOME_BASE&gt; worktree remove ../&lt;folder&gt;
+git -C &lt;HOME_BASE&gt; branch -d &lt;branch&gt;
+```
+
+If remove refuses, there&#x27;s unsaved work. STOP, look at `git status` in the folder, decide with the user. Never `--force`.
+
+**Check it worked in production** (read-only, no go): open the feature once as a real user would, and look for new Apex exception emails or failed flow interviews since the deploy. If something&#x27;s wrong, the rollback package from Phase 7 is in `pr-context`.
+
+**Before tidying, check the post-deploy ticket.** Read it back from the ticket tool. If any production step is unticked, list the open steps and ask whether they&#x27;re done. Don&#x27;t close the original ticket while post-deploy steps are open. Once they&#x27;re all done, move both tickets to the final status.
+
+Save anything learned that&#x27;s worth keeping: work-specific facts go to memory, and process rules go to `local/my-rules.md`.
+
+---
+
+## Safety rules (never break these)
+
+- No feature files on the main branch. Branch first.
+- Branch from main, PR to `&lt;PR_BASE&gt;`.
+- Deploy only to the personal dev sandbox. Production is read-only.
+- Existing `HAND_MANAGED_METADATA` never ships. Deletions follow `DESTRUCTIVE_CHANGES`. Flows that are inactive in production are never activated.
+- No design approval, no code.
+- No test without a specific assertion and a message. No test that still passes when the code is broken.
+- Test classes are committed with the code they test.
+- No `--force`, no `reset --hard`, no resolving merge conflicts without a human.
+- One stream of work, one branch, one PR to production. Ask before opening a PR.
+- When a document disagrees with the org, the org wins. Say which document was wrong.
+- Every hand step lives on a post-deploy ticket (or runbook). The original ticket doesn&#x27;t close while one is open.
+- Personal settings and rules go in `local/` only. Never edit the shared files to suit one person.
+
+---
+
+## Changelog
+
+version: 1.3.2
+
+- **1.3.2:** new `WORK_IN` setting, asked first at setup: VS Code or Claude Code. Phase 2 only opens a VS Code window (`code .`) for `vscode`; for `claude-code` it tells you where to start the new session. **Existing users:** you&#x27;ll be asked this one question on your next run.
+- **1.3.1:** first-run setup fixes: branch prefix detection ignores pipeline, bot and revert branches and warns about capitalised ones; rules for picking the dev sandbox; CI user marked as not detectable; ticket statuses confirmed on first real ticket; PowerShell fallback for `sf` on Windows.
+- **1.3.0:** made pipeline- and team-specific behaviour into settings (`PROMOTION_MODEL`, `CI_TEST_LEVEL`, `HAND_MANAGED_METADATA`, `DESTRUCTIVE_CHANGES` and others) with recommended defaults; Phase 10 now works for any release model. **Existing users:** you&#x27;ll be asked only for the new settings.
+- **1.2.0:** fewer gos (three bundles, answers from chat reused); retrieve step for Setup-built changes; Jest check for LWCs that have tests; shared-file, secrets and rollback-copy checks before the PR; ticket id in the PR title; production check before tidy-up.
+- **1.1.0:** first-run setup with auto-detect, saved once in `local/config.md`; personal rules in `local/my-rules.md` that survive updates; post-deploy steps ticket created, updated in test rounds, and checked before close.
+- **1.0.0:** first release.</pre>
+  </div>
+</details>
+<details class="src">
+  <summary>README.md</summary>
+  <div class="skill-block">
+    <div class="sb-head"><span class="sb-name">sf-deliver/README.md</span><button class="copy-btn" onclick="copySkill(this)">Copy</button></div>
+    <pre># sf-deliver
+
+One Claude Code skill for the whole Salesforce delivery loop, from &quot;I&#x27;m starting something&quot; to &quot;it&#x27;s in production and tidied up&quot;. It works with any Git-based Salesforce pipeline. The first run reads yours and saves the settings, so you only set it up once.
+
+## What it does
+
+It takes a piece of Salesforce work through these steps, in order:
+
+1. **Intake:** works out what you&#x27;re building, the ticket, the branch name and the commit message, using what you&#x27;ve already told it. It also checks whether an open branch already covers the same work.
+2. **Branch:** refreshes your main branch and creates a separate worktree folder for the work, cut from main. It points the folder at your dev sandbox, moves the ticket to in progress, and opens the folder in a new VS Code window, or tells you where to start a new Claude Code session, depending on what you chose at setup.
+3. **Discover:** reads the repo and compares it with production before anything is decided. Production wins when the two disagree.
+4. **Design before code:** writes a short design (who uses it, the data, automation, access, manual steps, test plan) and waits for your &quot;approved&quot; before building.
+5. **Build:** in your personal dev sandbox only. It retrieves anything you built in Setup so it ends up in Git.
+6. **Real tests:** writes tests that prove behaviour, not just coverage. Each test is named for a behaviour and its assertions carry messages. It covers the &quot;must NOT happen&quot; cases and bulk, and it does a break test: it breaks the code on purpose to check the test fails.
+7. **Pre-PR review:** keeps hand-managed metadata, deletions and inactive flows out of the PR. It diffs the change against production, checks for secrets and other branches&#x27; changes to the same files, and writes a post-deploy steps list.
+8. **PR:** commits, pushes, raises the PR with a What / Why / How to test description, updates the ticket and creates (or updates) one post-deploy steps ticket.
+9. **CI failed:** reads the failed log and works through a checklist of the usual Salesforce causes.
+10. **Testing found things:** fixes on the same branch and holds the production PR while you retest.
+11. **Tidy up:** checks the feature works in production and that the post-deploy steps are done, then removes the worktree.
+
+It only asks you for approval at a few points: starting the work, approving the design, shipping, holding a production PR, and anything that deletes. Anything you&#x27;ve already answered in the chat counts, so it doesn&#x27;t ask twice.
+
+## What it doesn&#x27;t do
+
+- **It never deploys to production, test or shared orgs.** It deploys only to your personal dev sandbox. Production is read-only: it queries and retrieves, nothing else.
+- **It doesn&#x27;t merge PRs.** Merging is for you and your reviewers, and it tells you never to merge a PR whose validation failed.
+- **It doesn&#x27;t ship hand-managed metadata** (by default permission sets, permission set groups, profiles and page layouts that already exist). It lists the changes as manual steps instead.
+- **It doesn&#x27;t push deletions through the pipeline** (by default). It writes a manifest and runbook for you to run by hand in each org.
+- **It doesn&#x27;t activate flows** that are inactive in production. Activating one becomes a go-live step.
+- **It doesn&#x27;t force anything.** No `--force` push or remove, no `reset --hard`, and it stops on merge conflicts so a person can resolve them.
+- **It doesn&#x27;t replace your team&#x27;s review or testing.** It prepares the PR and the test instructions; people still review and test.
+- **It doesn&#x27;t write tests just to hit 75% coverage.** If the only way to get coverage is a test that proves nothing, it tells you.
+- **It doesn&#x27;t know your org&#x27;s history.** It learns your settings on the first run and your rules as you correct it.
+
+## Before you add the skill
+
+You need:
+
+- **VS Code** with the **Claude Code** extension, or the Claude Code app
+- **Git**
+- **Salesforce CLI** (`sf`), logged in to your dev sandbox
+- **GitHub CLI** (`gh`), logged in. It&#x27;s optional, but without it the skill can&#x27;t raise PRs for you.
+
+Not sure what you have? Paste this into Claude Code:
+
+&gt; Check whether git, sf and gh are set up and logged in on this machine. Tell me what&#x27;s missing and how to fix it. Don&#x27;t change anything without asking me.
+
+## Get your Salesforce project ready
+
+The skill works inside a **Salesforce project**: a folder that holds your org&#x27;s metadata, has a file called `sfdx-project.json` in it, and is a Git repository connected to GitHub. If you already open that folder in VS Code every day, skip to &quot;Add the skill to Claude&quot;.
+
+### How the folders are laid out (worktrees)
+
+The skill uses **Git worktrees**. Your main project folder (the &quot;home base&quot;) always stays on the main branch and you never build in it. Each piece of work gets its own folder next to it, on its own branch. The skill creates and removes these folders for you.
+
+```
+C:\Users\&lt;you&gt;\Documents\VSCode\
+  my-salesforce-repo\           home base: stays on main, you open this one for setup
+  feat-contact-duplicate-email\ one piece of work (made by the skill)
+  fix-booking-total\            another piece of work (made by the skill)
+```
+
+The benefit: a long build in one window never blocks a quick fix in another. Each folder gets its own VS Code window or Claude Code session, with its own Claude chat, and no branch-switching mixes up your files.
+
+**Recommended:** put the home base in a plain local folder like `C:\Users\&lt;you&gt;\Documents\VSCode\` (or `~/Documents/VSCode/` on a Mac). Avoid folders that OneDrive, Dropbox or iCloud sync: syncing can lock files mid-deploy and copy every worktree to the cloud.
+
+### If your team&#x27;s project is already on GitHub (most people)
+
+You need to clone it once. In VS Code, open the Claude panel (no folder needed) and paste:
+
+&gt; Clone our Salesforce repo `&lt;paste the GitHub URL from your team&gt;` into `C:\Users\&lt;me&gt;\Documents\VSCode\` (create the folder if it&#x27;s missing). Check that `gh` is logged in first. When it&#x27;s done, confirm `sfdx-project.json` is there and tell me which branch it&#x27;s on.
+
+Then open it: **File &gt; Open Folder**, pick the cloned folder, and click **Trust** if VS Code asks.
+
+### Connect your dev sandbox
+
+The skill only deploys to your own sandbox, so the CLI needs to be logged in to it. With the project folder open, paste:
+
+&gt; Log the Salesforce CLI in to my developer sandbox and give it the alias `&lt;a short name, e.g. my-dev&gt;`. It&#x27;s a sandbox, so use test.salesforce.com. Then set it as the default org for this project and show me `sf org list`.
+
+A browser window opens for you to log in. If you also have read-only access to production, you can log that in too with its own alias. The skill only ever reads from production.
+
+### If there&#x27;s no project yet
+
+If your team doesn&#x27;t keep its Salesforce metadata in Git yet, stop here and talk to your team lead or mentor first. Setting up a repo and a pipeline is a team decision, not something to do on your own laptop.
+
+### How you know it&#x27;s ready
+
+- VS Code shows the project folder, and `sfdx-project.json` is in the file list.
+- `sf org list` shows your sandbox, with a marker beside it as the default.
+- The bottom-left corner of VS Code shows the main branch name (often `main` or `master`).
+
+## Add the skill to Claude (first time)
+
+**Step 1: save the zip.** Put `sf-deliver-v&lt;version&gt;.zip` somewhere easy to find, such as Downloads. Don&#x27;t unzip it yourself.
+
+**Step 2: let Claude add it for you.**
+
+1. Open Claude Code. In VS Code, open the Claude panel.
+2. Drag the zip into the chat box. In VS Code, hold **Shift** while you drop it, or VS Code opens the zip instead.
+3. Paste this prompt and press Enter:
+
+&gt; Add the Claude Code skill in this zip for me. Unzip it so the file ends up at `~/.claude/skills/sf-deliver/SKILL.md` (on Windows that&#x27;s `C:\Users\&lt;me&gt;\.claude\skills\sf-deliver\SKILL.md`). The zip already contains a `sf-deliver` folder, so don&#x27;t create a second one inside it. If an `sf-deliver` folder already exists, replace everything except its `local` folder. Then show me the final folder layout.
+
+If dragging doesn&#x27;t work, give the path instead, for example: &quot;The zip is at `C:\Users\&lt;me&gt;\Downloads\sf-deliver-v1.3.2.zip`&quot;.
+
+To add it by hand instead, unzip it so that `SKILL.md` ends up at:
+
+- Windows: `C:\Users\&lt;you&gt;\.claude\skills\sf-deliver\SKILL.md`
+- Mac: `~/.claude/skills/sf-deliver/SKILL.md`
+
+**Step 3: restart Claude Code.** Close and reopen it, or start a new chat. Skills are only loaded when a session starts.
+
+**Step 4: first run (once only).**
+
+1. In VS Code, open your home base project folder (see &quot;Get your Salesforce project ready&quot; above), not a worktree folder.
+2. In Claude Code, type `/sf-deliver`.
+3. Claude first asks whether you work in **VS Code** or in **Claude Code** (the desktop app or terminal). That decides whether it opens a new VS Code window for each piece of work. Then it looks at your repo, branches, orgs and pipeline and shows a table of what it found. Fix anything that&#x27;s wrong and fill in the gaps, all in one reply.
+4. It saves your answers to `local/config.md` in the skill folder. It won&#x27;t ask again.
+
+## Using it
+
+Start new work with one sentence that gives it everything up front:
+
+&gt; /sf-deliver add a duplicate email check on Contact, ticket ABC-123, it&#x27;s a new feature
+
+Jump in partway through with a phase name:
+
+| Type | When |
+|---|---|
+| `/sf-deliver pr` | ready to raise the PR |
+| `/sf-deliver ci failed` | the PR validation failed |
+| `/sf-deliver test fixes` | testers sent it back |
+| `/sf-deliver tidy` | it&#x27;s in production |
+
+## What&#x27;s yours and what&#x27;s shared
+
+```
+sf-deliver/
+  SKILL.md            shared, replaced on update
+  README.md           shared, replaced on update
+  references/         shared, replaced on update
+  local/              YOURS, never replaced
+    config.md         your branches, orgs, ticket settings
+    my-rules.md       rules you&#x27;ve taught it (&quot;from now on...&quot;)
+```
+
+When you correct the skill or say &quot;always&quot;, &quot;never&quot; or &quot;from now on&quot; about how you work, Claude adds a line to `local/my-rules.md`. Your rules override the shared skill, and they survive every update.
+
+**Don&#x27;t edit `SKILL.md`** to suit yourself. Your edits would be lost at the next update. Tell Claude the rule instead, and it goes into `my-rules.md`.
+
+## Updating to a new version
+
+Repeat Steps 2 and 3 with the new zip. Your `local/` folder (settings and rules) is kept, because release zips never contain one. On the next run, Claude tells you in one line what changed.
+
+## Changing a setting
+
+Say &quot;sf-deliver: change DEV_ORG to my-new-sandbox&quot;, or edit `local/config.md` directly. To redo setup from scratch, delete `local/config.md`.
+
+## For whoever maintains this skill: making a release zip
+
+Update the `version:` and changelog at the bottom of `SKILL.md`, then run `package.ps1` in this folder. It zips only the shared files to the Desktop and leaves out `local/`.</pre>
+  </div>
+</details>
+<details class="src">
+  <summary>references/testing.md</summary>
+  <div class="skill-block">
+    <div class="sb-head"><span class="sb-name">sf-deliver/references/testing.md</span><button class="copy-btn" onclick="copySkill(this)">Copy</button></div>
+    <pre># Writing Apex tests that prove something
+
+The goal is a test suite that **fails when the behaviour breaks** and **passes in every org**, including the CI org you don&#x27;t control. Coverage follows from that; it is never the target.
+
+## 1. Start from the design, not the code
+
+The design&#x27;s test plan lists behaviours. Turn each into one test method before (or while) writing the code:
+
+| Design says | Test method |
+|---|---|
+| A second Contact with the same email on one Account is rejected | `duplicateEmailOnSameAccountIsRejected` |
+| Same email on a different Account is allowed | `sameEmailOnDifferentAccountIsAllowed` |
+| Portal user can&#x27;t read another person&#x27;s record | `portalUserCannotReadOtherPersonsRecord` |
+| No email is sent when the opt-out box is ticked | `optedOutContactReceivesNoEmail` |
+| 200 records in one insert are all processed | `bulkInsertOf200IsProcessed` |
+
+If the code has a branch that no behaviour in the design explains, either the design is missing something or the branch shouldn&#x27;t exist. Ask.
+
+## 2. Assertions
+
+- Every assertion has a message that states the **rule**, not the value: `&#x27;Opted-out Contacts must never be emailed&#x27;`, not `&#x27;should be 0&#x27;`. Code review bots commonly flag assertions without one.
+- Assert the **outcome the user cares about** (field value, record count, error message text, emails sent), not just that something isn&#x27;t null.
+- For &quot;must not happen&quot; rules, measure it: `Limits.getEmailInvocations()`, a count query, `Assert.fail()` after a call that should have thrown.
+- For expected errors:
+  ```apex
+  try {
+      insert dupe;
+      Assert.fail(&#x27;Duplicate email on the same Account must be blocked&#x27;);
+  } catch (DmlException e) {
+      Assert.isTrue(e.getMessage().contains(&#x27;already exists&#x27;), &#x27;Error should tell the user the email already exists&#x27;);
+  }
+  ```
+
+**Anti-patterns that only buy coverage:**
+- A test that calls the method and asserts nothing, or only `Assert.isNotNull(result)`.
+- `try { ... } catch (Exception e) {}` in a test.
+- One giant test that touches every method.
+- Asserting the value you just set yourself.
+
+## 3. The break test
+
+Before calling the tests done, break the code on purpose: comment out the key line, invert a condition, return early. Run the tests. **At least one must fail for each change.** If none fail, that behaviour is untested whatever the coverage says. Revert the break.
+
+## 4. Data that works in every org
+
+The CI org has different data, different users, possibly different copies of shared classes and different field lengths. Tests must bring everything they need.
+
+- **Direct inserts** (`new Account(Name = &#x27;Test&#x27;)`) over shared factory methods. CI runs against the CI org&#x27;s deployed copy of shared helpers, which may not match your repo.
+- **Self-provision config:** email templates, public groups and members, custom settings, custom metadata stand-ins, queue membership. If the code reads it, the test creates it.
+- **Never `SeeAllData=true`.** Never query for &quot;an existing&quot; record.
+- **Field lengths can drift between orgs.** Don&#x27;t hardcode a realistic 30-character string into a field that might be 25 somewhere. Trim through the describe and assert against the same constant:
+  ```apex
+  static String fit(String v, Schema.SObjectField f) {
+      Integer max = f.getDescribe().getLength();
+      return v.length() &gt; max ? v.left(max) : v;
+  }
+  public static final String EVENT_NAME = fit(&#x27;Annual Members Conference 2026&#x27;, Event__c.Long_Name__c);
+  ```
+- **Key prefixes:** use `Schema.SObjectType.My_Object__c.getKeyPrefix()`, never a hardcoded `a0X`.
+- **Use `.invalid` email domains** in test and seed data.
+
+## 5. Users and access
+
+- Check `CI_RUN_AS`. If CI runs as a **restricted integration user rather than an admin** (or you don&#x27;t know), things that need admin (inserting `ContentVersion` and querying it back, setup objects) can fail only in CI. The proven fix is wrapping the body in `System.runAs(&lt;active admin user&gt;)` with `Test.startTest()/stopTest()` inside it, and querying after `stopTest()`.
+- **Access tests run as a realistic low-privilege user**, ideally one with exactly the permission set the design grants. Assert both that they can do what they should and can&#x27;t do what they shouldn&#x27;t.
+- Mixed DML (setup and non-setup objects in one transaction) needs `System.runAs` to separate them.
+
+## 6. Async and bulk
+
+- **Queueables:** test the full `System.enqueueJob` path inside `startTest/stopTest`, and also call `new MyJob(args).execute(null)` directly. Some static analysers count `execute` as untested otherwise.
+- **Batches:** `Database.executeBatch` inside `startTest/stopTest`; assert on the results, not on the job Id.
+- **Bulk:** at least one test pushes 200+ records through the trigger, flow or batch in one DML. Assert all were processed and no governor limit was hit.
+- **Callouts:** `Test.setMock` with an `HttpCalloutMock` that also covers the error response, and assert what the code does with an error.
+
+## 7. Flows
+
+Record-triggered flows are exercised by the Apex tests that insert or update the object. Watch for: **cross-object references in flow entry criteria** (e.g. `Parent__r.RecordType.Name`). They can throw &quot;Internal Salesforce Error&quot; on every insert in test context. Keep entry criteria to same-object fields and do cross-object checks inside the flow.
+
+## 8. Before the PR
+
+- [ ] Every behaviour in the design&#x27;s test plan has a named test.
+- [ ] Every assertion has a rule-stating message.
+- [ ] The break test was done.
+- [ ] Tests create all their own data and config.
+- [ ] A bulk test and at least one least-privilege access test exist (where relevant).
+- [ ] The test class is committed in the same branch as the class it tests.
+- [ ] Ran green in the dev sandbox with `--synchronous --code-coverage`.</pre>
+  </div>
+</details>
+<details class="src">
+  <summary>references/metadata-rules.md</summary>
+  <div class="skill-block">
+    <div class="sb-head"><span class="sb-name">sf-deliver/references/metadata-rules.md</span><button class="copy-btn" onclick="copySkill(this)">Copy</button></div>
+    <pre># What ships through the pipeline, and what doesn&#x27;t
+
+The principle: **if production is changed by hand between releases,** any repo file that production edits by hand is stale by definition. Deploying it silently reverts someone&#x27;s live change. These rules exist to stop that. The exact lists come from your settings: `HAND_MANAGED_METADATA`, `DESTRUCTIVE_CHANGES` and `PROD_IS_TRUTH`.
+
+## Never ships (hand step in each org instead)
+
+| Metadata | Why | What to do |
+|---|---|---|
+| **Existing** items of each type in `HAND_MANAGED_METADATA` (default: permission sets, permission set groups, profiles, page layouts) | Access and layouts tend to be changed in production as needs move. Deploying the repo copy strips those changes. | `git diff` to record, `git checkout --` to drop, list the exact change (&quot;Edit on Contact.Preferred_Name__c for Set X&quot;) as a manual step. Make the change in your dev sandbox only, for testing. |
+| Deletions, when `DESTRUCTIVE_CHANGES` is `manual` | A pipeline deletion is hard to undo and order-sensitive. | Remove from source. Put a destructive manifest under `&lt;SCRIPTS_DIR&gt;/&lt;topic&gt;/`, never in a folder the pipeline reads manifests from. Write a per-org runbook: deploy, recalc if needed, then remove. |
+| Activating a flow that&#x27;s inactive in production | The repo often holds flows marked Active that are off in production. | Check `SELECT ApiName, IsActive FROM FlowDefinitionView WHERE ApiName = &#x27;...&#x27;` against production. Leave it out or set the file to Draft; activation is a go-live step. |
+| Email templates (where refused) | Some orgs refuse them through the API. | `.forceignore`, create by hand, manual step. |
+
+**Brand-new** items of those types (not yet on the main branch) ship normally.
+
+## Ships, but check against production first
+
+| Metadata | Check |
+|---|---|
+| Custom metadata records, custom settings | Retrieve from production, diff. Production values win; align the repo. Watch for environment-specific values (URLs, record Ids) and flag them before changing. |
+| Standard value sets (e.g. LeadSource) | Retrieve from production, add your value, commit. The deploy replaces each org&#x27;s list, so start from production&#x27;s. |
+| Flows | Retrieve from production, diff, check active state (above). |
+| Any file in your delta production may have hand-edited | Retrieve the delta from production into a scratch folder and diff every file. |
+
+```bash
+sf project retrieve start --target-org &lt;PROD_ORG&gt; --metadata &lt;Type&gt;:&lt;Name&gt; --output-dir &lt;scratch&gt;
+```
+
+## Deploy mechanics
+
+- **Objects by folder:** `--source-dir .../objects/My_Object__c`. A `CustomObject` manifest member without its fields can report success while deleting fields. Verify fields landed with `sf sobject describe`.
+- **API version:** match `sourceApiVersion` in `sfdx-project.json` for new metadata.
+- **Static resources:** check the integration branch&#x27;s `.forceignore` allow-list.
+- **Formula fields:** busy objects can hit the formula field limit in production only. Prefer a stored field set by automation, or put the formula on the parent.
+
+## Conventions worth keeping
+
+- Every field has a `&lt;description&gt;`: what it stores and how it&#x27;s populated.
+- Every flow has a flow-level description and a description on every element, first child of the element in the XML, explaining why.
+- Record-triggered flow labels follow one prefix pattern (agree it with your team) and API names carry a domain prefix. API names can&#x27;t be renamed in the UI later, so get them right first time.
+- If someone renames or activates a flow directly in an org, sync the repo so the next deploy doesn&#x27;t revert it.
+
+## Access design defaults
+
+- Private org-wide defaults for anything external-facing; open up with sharing rules, groups or Apex managed sharing.
+- Lookups rather than master-detail between external-facing objects (master-detail inherits the parent&#x27;s sharing).
+- Never solve access with View All / Modify All.
+- Portal and guest users: zero object access on the guest profile; one access-check service for every Apex entry point; never trust a record Id from the browser.
+- Any URL that serves a file inside an Experience Cloud site must carry that site&#x27;s own path prefix. An unprefixed path &quot;works&quot; only while another site&#x27;s membership happens to overlap, and breaks when someone changes that other site.</pre>
+  </div>
+</details>
+<details class="src">
+  <summary>references/ci-failures.md</summary>
+  <div class="skill-block">
+    <div class="sb-head"><span class="sb-name">sf-deliver/references/ci-failures.md</span><button class="copy-btn" onclick="copySkill(this)">Copy</button></div>
+    <pre># When PR validation fails
+
+Pull the failed log: `gh run view &lt;run-id&gt; --log-failed`. Work down this list in order. Most &quot;mystery&quot; failures are one of these.
+
+## 1. Did the tests run at all?
+
+- **Test execution time 0 ms, or the same `@TestSetup` stack trace on every failure:** test *setup* is failing. Fix data creation, not assertions.
+- **Non-zero time, specific failures:** the tests genuinely ran. Read the assertion messages (this is why they matter).
+
+## 2. All tests pass but &quot;coverage below 75%&quot;
+
+The tests don&#x27;t exercise the class *against the CI org&#x27;s data*. Usually the covered paths depend on something that exists in your sandbox but not in CI: an email template, group members, config records. Make the tests self-provision it.
+
+Also check: **is the test class in the commit?** If `CI_TEST_LEVEL` is `RunRelevantTests`, tests are picked from coverage data the CI org already holds. New methods have none, so nothing is selected unless the test class file itself is in the diff. With `RunSpecifiedTests`, check the test class is named in the list.
+
+## 3. Errors from inside shared code your PR didn&#x27;t touch
+
+e.g. a shared test data factory, or a trigger handler on a related object. The CI org&#x27;s deployed copy has diverged from the repo (different fields, lengths, validation rules). Fixing the repo copy doesn&#x27;t help unless that class is in your deployment. Build test data with direct inserts instead.
+
+## 4. `STRING_TOO_LONG` on test data
+
+Field length differs in the CI org. Use the `fit()` pattern in [testing.md](testing.md).
+
+## 5. &quot;List has no rows&quot; after inserting a `ContentVersion` (or similar)
+
+The CI user isn&#x27;t an admin. Wrap the test body in `System.runAs(&lt;admin user&gt;)`.
+
+## 6. &quot;Not available for deploy for this organization&quot;
+
+Usually email templates or email folders (often refused when Enhanced Email is on in the target org). Add them to `.forceignore`, keep the markup in the repo for reference, and create them by hand in each org before validating. Log it as a manual step.
+
+## 7. &quot;Internal Salesforce Error&quot; on every insert of one object
+
+A record-triggered flow in the PR has a cross-object field in its entry criteria. Move the check inside the flow.
+
+## 8. A component &quot;does not exist&quot; in CI, but deploys fine to your sandbox (often static resources)
+
+The integration branch&#x27;s `.forceignore` may differ from your branch&#x27;s copy (cut from main): for example, it may exclude a folder and only allow named files back in. Validation usually runs on the merged result, so your component is silently left out. Compare the two, and update your branch&#x27;s copy starting from the integration branch&#x27;s current one:
+
+```bash
+git show &quot;origin/&lt;INTEGRATION_BRANCH&gt;:.forceignore&quot;
+```
+
+## 9. Sites, networks, experience bundles fail in a check-only deploy
+
+A check-only validation never creates a site. The site must exist in the target org first, created by hand.
+
+## 10. Hardcoded Ids or key prefixes
+
+Record type Ids, user Ids, template Ids and key prefixes differ per org. Look them up by developer name or describe.
+
+## After fixing
+
+1. Deploy to the dev sandbox and run the affected tests there.
+2. Remember a local pass rules out logic errors only, not org divergence (items 2 to 6, 8, 9).
+3. Push. If the fix is docs-only or comment-only inside `CI_TRIGGER_PATHS`, ask first whether a full re-validation is worth it.</pre>
+  </div>
+</details>
+
+<div class="engage-section">
+  <span class="engage-label">Found this useful?</span>
+  <div class="share-buttons">
+    <button class="share-btn native" type="button" id="nativeShareBtn">🔗 Share this page</button>
+    <a class="share-btn x" id="shareXBtn" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener noreferrer">𝕏 Share on X</a>
+    <a class="share-btn linkedin" id="shareLinkedInBtn" href="https://www.linkedin.com/sharing/share-offsite/" target="_blank" rel="noopener noreferrer">in Share on LinkedIn</a>
+  </div>
+  <div class="giscus-wrap">
+    <script src="https://giscus.app/client.js"
+      data-repo="PaceyMia/Salesforce-Guides"
+      data-repo-id="R_kgDOSzW9FA"
+      data-category="Announcements"
+      data-category-id="DIC_kwDOSzW9FM4DA4N4"
+      data-mapping="pathname"
+      data-strict="0"
+      data-reactions-enabled="1"
+      data-emit-metadata="0"
+      data-input-position="top"
+      data-theme="dark"
+      data-lang="en"
+      data-loading="lazy"
+      crossorigin="anonymous"
+      async>
+    </script>
+  </div>
+</div>
+
+<div class="footer">
+  <strong>Mia</strong><br>
+  One skill for the whole delivery loop. Set it up once, teach it your rules as you go.<br>
+  <br>
+  ⚠️ Review anything an AI tool generates before it touches a real org, keep your target org on a dev sandbox, and get business approval before using any AI workflow against production.
+</div>
+<script>
+function copySkill(btn){
+  const pre = btn.closest('.skill-block').querySelector('pre');
+  const text = pre.innerText;
+  const done = () => { btn.textContent='Copied'; btn.classList.add('copied'); setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},1600); };
+  if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done).catch(()=>fallback(text,done)); }
+  else { fallback(text,done); }
+}
+function fallback(text,done){
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.focus();ta.select();
+  try{document.execCommand('copy');done();}catch(e){}
+  document.body.removeChild(ta);
+}
+</script>
+<script>
+(function(){
+  var shareUrl = location.href;
+  var shareTitle = document.title;
+  var xBtn = document.getElementById('shareXBtn');
+  var liBtn = document.getElementById('shareLinkedInBtn');
+  var nativeBtn = document.getElementById('nativeShareBtn');
+  if (xBtn) xBtn.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareTitle) + '&url=' + encodeURIComponent(shareUrl);
+  if (liBtn) liBtn.href = 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(shareUrl);
+  if (nativeBtn) {
+    nativeBtn.addEventListener('click', function(){
+      if (navigator.share) {
+        navigator.share({ title: shareTitle, url: shareUrl }).catch(function(){});
+        return;
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(shareUrl).then(function(){
+          var original = nativeBtn.textContent;
+          nativeBtn.textContent = '✓ Link copied';
+          nativeBtn.classList.add('copied');
+          setTimeout(function(){ nativeBtn.textContent = original; nativeBtn.classList.remove('copied'); }, 1800);
+        });
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
